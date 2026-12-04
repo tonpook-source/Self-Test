@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ผจญภัยคำสั่ง DOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful retro lab, a classroom game for vocational students
+   IDEA: an MS-DOS 6.22 PC on a workbench, blue setup-screen chrome around a black CRT
+   PICTURE: the live terminal itself, big, glowing, with mission card beside it
+   COLOUR and TYPE: DOS blue #0a2a8a, CRT black, phosphor grey, cyan and yellow accents; VT323 + IBM Plex Sans Thai
+   LAYOUT: title strip, mode tabs, game area (terminal + side panel), stacked on phones */
+:root{color-scheme:dark;--bg:#0a2a8a;--bg2:#06206e;--ink:#f2f4ff;--mut:#b7c2ef;--cy:#5ff2f2;--ye:#ffe45c;--ok:#7dff9a;--bad:#ff7a7a;--crt:#050806;--ph:#d9e4d6}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;background-image:radial-gradient(circle at 1px 1px,#ffffff10 1px,transparent 0);background-size:14px 14px}
+.band{padding:clamp(18px,3vw,36px) max(4vw,14px)}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:6px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ye);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;max-width:1240px;margin:0 auto;padding-bottom:0}
+.top h1{font-size:clamp(30px,5vw,46px);font-weight:700}
+.top h1 span{font-family:VT323,monospace;color:var(--ye);font-weight:400}
+.top p{margin:6px 0 0;color:var(--mut);max-width:60ch}
+</style>
+<header class="band" style="padding-bottom:8px">
+  <div class="top">
+    <div>
+      <h1>ผจญภัยคำสั่ง <span>C:\DOS&gt;_</span></h1>
+      <p>ฝึกคำสั่งภายใน (Internal Commands) ของ MS-DOS ผ่าน 20 ภารกิจบนเครื่องจำลอง พิมพ์คำสั่งจริงแล้วดูผลบนหน้าจอ</p>
+    </div>
+  </div>
+  
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto}
+.game{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start}
+.mon{background:linear-gradient(#d7d2c4,#b9b3a3);border-radius:18px;padding:16px 16px 26px;box-shadow:0 18px 0 -6px #00000055,inset 0 2px 0 #fff8}
+.scr{background:var(--crt);border-radius:12px;height:min(62vh,520px);overflow:auto;padding:14px 16px;font:22px/1.2 VT323,"IBM Plex Sans Thai",monospace;color:var(--ph);text-shadow:0 0 6px #b8ffc455;box-shadow:inset 0 0 40px #000,inset 0 0 0 2px #000;cursor:text;position:relative}
+.scr .l{white-space:pre-wrap;word-break:break-word}
+.scr .th{font-family:"IBM Plex Sans Thai",sans-serif;font-size:15px;color:var(--ye);line-height:1.5}
+.scr .er{color:#ff9d9d}.scr .gd{color:var(--ok)}
+.inl{display:flex;align-items:baseline}
+.inl input{flex:1;background:transparent;border:0;color:var(--ph);font:inherit;text-shadow:inherit;padding:0;outline:none;text-transform:uppercase;caret-color:var(--ph)}
+.led{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;font-size:12px;color:#5c5748}
+.led i{width:10px;height:10px;border-radius:50%;background:#3cff5a;box-shadow:0 0 8px #3cff5a}
+.side{background:var(--bg2);border:2px solid #ffffff22;border-radius:10px;padding:18px}
+.side h2{font-size:22px}
+.stat{display:flex;gap:16px;margin:10px 0 14px;font-family:VT323,monospace;font-size:24px;color:var(--ye)}
+.card{background:#ffffff10;border-left:4px solid var(--cy);padding:12px 14px;border-radius:6px}
+.card b{color:var(--cy)}
+.hint{margin-top:10px;color:var(--ye);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{background:var(--cy);color:#04205a;border:0;padding:8px 16px;font-weight:700}
+.btn.g{background:transparent;color:var(--ink);border:2px solid #ffffff44}
+ol.ms{margin:16px 0 0;padding-left:22px;font-size:14px;color:var(--mut)}
+ol.ms li.d{color:var(--ok)}ol.ms li.d::marker{content:"✔ "}
+ol.ms li.c{color:var(--ink);font-weight:600}
+@media(max-width:820px){.game{grid-template-columns:minmax(0,1fr)}.scr{height:52vh;font-size:19px}}
+</style>
+<main class="band wrap">
+<section id="v-mis" class="game">
+  <div class="mon">
+    <div class="scr" id="scr" aria-label="หน้าจอ DOS จำลอง"><div id="out"></div><label class="inl"><span id="pr">C:\&gt;</span><input id="cmd" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="พิมพ์คำสั่ง"></label></div>
+    <div class="led">POWER <i></i></div>
+  </div>
+  <aside class="side">
+    <h2>ภารกิจ</h2>
+    <div class="stat"><span id="mScore">คะแนน 0</span><span id="mProg">0/20</span></div>
+    <div class="card" id="mCard"></div>
+    <div class="hint" id="mHint" hidden></div>
+    <div class="row"><button class="btn" id="hintB">ขอคำใบ้ (−5)</button><button class="btn g" id="resetB">เริ่มใหม่</button></div>
+    <ol class="ms" id="mList"></ol>
+  </aside>
+</section>
+
+
+
+
+</main>
+
+<style>
+footer{color:var(--mut);font-size:13px;text-align:center;padding:0 16px 28px}
+</style>
+<footer>จำลองพฤติกรรมของ MS-DOS 6.22 แบบย่อเพื่อการเรียนรู้ · ใช้ประกอบรายวิชาการใช้งานระบบปฏิบัติการ</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+
+/* ---------- command lists ---------- */
+const INTERNAL=['DIR','CD','CHDIR','MD','MKDIR','RD','RMDIR','COPY','DEL','ERASE','REN','RENAME','TYPE','CLS','DATE','TIME','VER','VOL','PATH','PROMPT','ECHO','SET','EXIT','BREAK','VERIFY'];
+const EXTERNAL=['FORMAT','XCOPY','DISKCOPY','CHKDSK','TREE','ATTRIB','LABEL','SYS','EDIT','MORE','SORT','FIND','DELTREE','FDISK','MEM','SCANDSK','SCANDISK','MOVE','UNDELETE','DOSKEY','HELP','DISKCOMP','PRINT','MSD','DEFRAG'];
+
+/* ---------- virtual file system ---------- */
+const D=c=>({t:'d',c}),F=x=>({t:'f',x});
+let fs,cwd,env,promptStr,conMode,score,mi,hintUsed;
+function freshFS(){
+  return D({
+    'DOS':D({'COMMAND.COM':F('(ตัวแปลคำสั่ง)'),'FORMAT.COM':F('bin'),'XCOPY.EXE':F('bin')}),
+    'GAMES':D({'SNAKE.EXE':F('bin'),'SCORE.DAT':F('100')}),
+    'OLD':D({}),
+    'README.TXT':F('ยินดีต้อนรับสู่ MS-DOS จำลอง!\nคำสั่งภายในทำงานได้ทันทีเพราะอยู่ใน COMMAND.COM'),
+    'NOTE.TXT':F('สอบปฏิบัติวันศุกร์'),
+    'TEMP.BAK':F('ไฟล์สำรองชั่วคราว'),
+    'AUTOEXEC.BAT':F('@ECHO OFF\nPATH C:\\DOS\nPROMPT $P$G'),
+    'CONFIG.SYS':F('FILES=30\nBUFFERS=20')
+  });
+}
+const resolve=p=>{p=p.toUpperCase().replace(/\//g,'\\');if(p.startsWith('C:'))p=p.slice(2);const b=p.startsWith('\\')?[]:[...cwd];for(const s of p.split('\\').filter(Boolean)){if(s==='.')continue;if(s==='..'){b.pop();continue}b.push(s)}return b};
+const node=a=>{let n=fs;for(const s of a){if(!n||n.t!=='d')return null;n=n.c[s]}return n||null};
+const pathStr=a=>'C:\\'+a.join('\\');
+const glob=p=>new RegExp('^'+p.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$');
+const sizeOf=n=>n.t==='f'?new TextEncoder().encode(n.x).length:0;
+
+/* ---------- terminal output ---------- */
+const out=$('#out'),scr=$('#scr'),inp=$('#cmd');
+function say(t,c){const d=document.createElement('div');d.className='l'+(c?' '+c:'');d.textContent=t;out.appendChild(d);scr.scrollTop=scr.scrollHeight}
+function promptText(){return promptStr.replace(/\$P/gi,pathStr(cwd).replace(/\\$/,cwd.length?'':'\\')).replace(/\$G/gi,'>').replace(/\$N/gi,'C').replace(/\$\$/g,'$')}
+const setPr=()=>$('#pr').textContent=conMode?'':promptText();
+const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return{d:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+p(d.getMonth()+1)+'-'+p(d.getDate())+'-'+d.getFullYear(),t:p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}};
+
+/* ---------- commands ---------- */
+let last={cmd:'',rest:'',ok:false};
+function run(line){
+  const raw=line.trim();if(!raw)return;
+  const up=raw.toUpperCase();
+  const m=up.match(/^[A-Z]+/);const cmd=m?m[0]:up;let rest=raw.slice(cmd.length).trim();
+  const R=rest.toUpperCase(),args=R.split(/\s+/).filter(Boolean);
+  let ok=true;const bad=t=>{say(t,'er');ok=false};
+  switch(cmd){
+    case 'DIR':{
+      const sw=R.match(/\/[A-Z]/g)||[],pa=R.replace(/\/[A-Z]/g,' ').split(/\s+/).filter(Boolean),wide=sw.includes('/W');
+      if(sw.some(x=>!['/W','/P'].includes(x))){bad('Invalid switch - '+sw.find(x=>!['/W','/P'].includes(x)));break}
+      const tgt=pa[0]?resolve(pa[0]):cwd;let n=node(tgt),pat=null,dir=tgt;
+      if(!n&&pa[0]&&/[*?]/.test(pa[0])){dir=tgt.slice(0,-1);pat=glob(tgt[tgt.length-1]);n=node(dir)}
+      if(!n||n.t!=='d'){bad('File not found');break}
+      say(' Volume in drive C is MS-DOS_6\n Volume Serial Number is 1A2B-3C4D\n Directory of '+pathStr(dir)+'\n');
+      let fc=0,dc=0,bytes=0;const dt=today().d.slice(4).replace(/-(\d{2})(\d{2})$/,'-$2');
+      if(wide){const ns=(dir.length?['[.]','[..]']:[]).concat(Object.entries(n.c).filter(([k])=>!pat||pat.test(k)).map(([k,v])=>v.t==='d'?(dc++,'['+k+']'):(fc++,bytes+=sizeOf(v),k)));
+        for(let i=0;i<ns.length;i+=4)say(ns.slice(i,i+4).map(x=>x.padEnd(15)).join(''));
+        say(String(fc).padStart(9)+' file(s)'+String(bytes).padStart(15)+' bytes\n'+String(dc).padStart(9)+' dir(s)      1,048,576 bytes free');break}
+      if(dir.length)say('.            <DIR>        '+dt+'\n..           <DIR>        '+dt);
+      for(const[k,v]of Object.entries(n.c)){if(pat&&!pat.test(k))continue;const[nm,ex='']=k.split('.');
+        if(v.t==='d'){dc++;say(nm.padEnd(9)+ex.padEnd(4)+'<DIR>        '+dt)}else{fc++;bytes+=sizeOf(v);say(nm.padEnd(9)+ex.padEnd(4)+String(sizeOf(v)).padStart(12)+' '+dt)}}
+      say(String(fc).padStart(9)+' file(s)'+String(bytes).padStart(15)+' bytes\n'+String(dc).padStart(9)+' dir(s)      1,048,576 bytes free');break}
+    case 'CD':case 'CHDIR':{
+      if(!args[0]){say(pathStr(cwd));break}
+      const t=resolve(args[0]),n=node(t);if(!n||n.t!=='d'){bad('Invalid directory');break}cwd=t;break}
+    case 'MD':case 'MKDIR':{
+      if(!args[0]){bad('Required parameter missing');break}
+      const t=resolve(args[0]),p=node(t.slice(0,-1)),nm=t[t.length-1];
+      if(!p||p.t!=='d'||!nm||p.c[nm]){bad('Unable to create directory');break}
+      if(!/^[A-Z0-9_\-~!#$%&]{1,8}(\.[A-Z0-9_]{1,3})?$/.test(nm)){bad('Unable to create directory');say('ชื่อแบบ DOS: ยาวไม่เกิน 8 ตัว + นามสกุล 3 ตัว (รูปแบบ 8.3)','th');break}
+      p.c[nm]=D({});break}
+    case 'RD':case 'RMDIR':{
+      if(!args[0]){bad('Required parameter missing');break}
+      const t=resolve(args[0]),n=node(t),p=node(t.slice(0,-1));
+      if(!n||n.t!=='d'||Object.keys(n.c).length||!t.length){bad('Invalid path, not directory,\nor directory not empty');if(n&&n.t==='d'&&Object.keys(n.c).length)say('RD ลบได้เฉพาะไดเรกทอรีที่ว่างเท่านั้น ให้ลบไฟล์ข้างในก่อน','th');break}
+      if(pathStr(cwd).startsWith(pathStr(t))){bad('Attempt to remove current directory');break}
+      delete p.c[t[t.length-1]];break}
+    case 'COPY':{
+      if(args[0]==='CON'){if(!args[1]){bad('Required parameter missing');break}
+        const t=resolve(args[1]),p=node(t.slice(0,-1));if(!p||p.t!=='d'){bad('Path not found');break}
+        conMode={t,lines:[]};say('(พิมพ์ข้อความทีละบรรทัด จบด้วย ^Z แล้วกด Enter)','th');break}
+      if(args.length<1){bad('Required parameter missing');break}
+      const s=resolve(args[0]),dir=node(s.slice(0,-1));let srcs=[];
+      if(dir&&dir.t==='d'){const pt=glob(s[s.length-1]);for(const[k,v]of Object.entries(dir.c))if(v.t==='f'&&pt.test(k))srcs.push([k,v])}
+      if(!srcs.length){bad('File not found - '+args[0]);break}
+      const dT=args[1]?resolve(args[1]):cwd,dn=node(dT);
+      if(dn&&dn.t==='d'){for(const[k,v]of srcs)dn.c[k]=F(v.x)}
+      else{const p=node(dT.slice(0,-1));if(!p||p.t!=='d'||srcs.length>1){bad('Path not found');break}p.c[dT[dT.length-1]]=F(srcs[0][1].x)}
+      say(String(srcs.length).padStart(9)+' file(s) copied');break}
+    case 'DEL':case 'ERASE':{
+      if(!args[0]){bad('Required parameter missing');break}
+      const t=resolve(args[0]),n=node(t);let dir,pt;
+      if(n&&n.t==='d'){dir=n;pt=/.*/}else{dir=node(t.slice(0,-1));pt=glob(t[t.length-1])}
+      if(!dir||dir.t!=='d'){bad('File not found');break}
+      const ks=Object.keys(dir.c).filter(k=>dir.c[k].t==='f'&&pt.test(k));
+      if(!ks.length){bad('File not found');break}
+      ks.forEach(k=>delete dir.c[k]);if(ks.length>1)say(ks.length+' ไฟล์ถูกลบ','th');break}
+    case 'REN':case 'RENAME':{
+      if(args.length<2){bad('Required parameter missing');break}
+      const t=resolve(args[0]),p=node(t.slice(0,-1)),o=t[t.length-1];
+      if(!p||!p.c[o]){bad('File not found');break}if(args[1].includes('\\')){bad('Invalid parameter');say('REN เปลี่ยนชื่อได้ในไดเรกทอรีเดิมเท่านั้น','th');break}
+      if(p.c[args[1]]){bad('Duplicate file name or file not found');break}
+      p.c[args[1]]=p.c[o];delete p.c[o];break}
+    case 'TYPE':{
+      if(!args[0]){bad('Required parameter missing');break}
+      const n=node(resolve(args[0]));if(!n||n.t!=='f'){bad('File not found - '+args[0]);break}
+      say(/\.(EXE|COM|DAT)$/.test(R)?'MZ\u00a5\u00b6\u00ae\u2022\u00a7\u2302\u25ac\u2640\u263a':n.x);break}
+    case 'CLS':out.textContent='';break;
+    case 'VER':say('\nMS-DOS Version 6.22\n');break;
+    case 'VOL':say(' Volume in drive C is MS-DOS_6\n Volume Serial Number is 1A2B-3C4D');break;
+    case 'DATE':say('Current date is '+today().d);say('(เกมจำลอง: แสดงวันที่อย่างเดียว ไม่ตั้งค่าใหม่)','th');break;
+    case 'TIME':say('Current time is '+today().t);say('(เกมจำลอง: แสดงเวลาอย่างเดียว ไม่ตั้งค่าใหม่)','th');break;
+    case 'ECHO':if(!rest)say('ECHO is on');else if(rest==='.')say('');else say(rest);break;
+    case 'PATH':if(rest){env.PATH=R.replace(/^=/,'')}else say('PATH='+env.PATH);break;
+    case 'PROMPT':promptStr=rest||'$N$G';break;
+    case 'SET':if(!rest){for(const[k,v]of Object.entries(env))say(k+'='+v)}else{const[k,...v]=rest.split('=');if(!v.length){bad('Syntax error');break}env[k.trim().toUpperCase()]=v.join('=')}break;
+    case 'BREAK':say('BREAK is '+(R==='ON'?'on':'off'));break;
+    case 'VERIFY':say('VERIFY is off');break;
+    case 'EXIT':say('(ในเครื่องจริง EXIT จะปิด COMMAND.COM ที่เปิดซ้อนอยู่ แต่ที่นี่เป็นเชลล์หลัก จึงไม่ออก)','th');break;
+    default:
+      ok=false;say('Bad command or file name','er');
+      if(EXTERNAL.includes(cmd))say(cmd+' เป็น "คำสั่งภายนอก" ต้องมีไฟล์ '+cmd+'.COM/.EXE บนดิสก์ จึงไม่มีในเกมนี้ ลองใช้คำสั่งภายในแทน','th');
+  }
+  last={cmd,rest:R,ok};checkMission();
+}
+
+/* ---------- missions ---------- */
+const has=p=>!!node(p);
+const MISSIONS=[
+ {t:'ดูว่าในไดรฟ์ C: มีไฟล์และไดเรกทอรีอะไรบ้าง',h:'DIR',c:()=>last.cmd==='DIR'&&last.ok},
+ {t:'สร้างไดเรกทอรีใหม่ชื่อ <b>SCHOOL</b> ที่ C:\\',h:'MD SCHOOL  (หรือ MKDIR SCHOOL)',c:()=>node(['SCHOOL'])?.t==='d'},
+ {t:'ย้ายเข้าไปทำงานในไดเรกทอรี <b>SCHOOL</b>',h:'CD SCHOOL',c:()=>cwd.join()==='SCHOOL'},
+ {t:'สร้างไดเรกทอรีย่อยชื่อ <b>WORK</b> ภายใน SCHOOL',h:'MD WORK  (ขณะอยู่ใน C:\\SCHOOL)',c:()=>node(['SCHOOL','WORK'])?.t==='d'},
+ {t:'กลับไปที่ไดเรกทอรีราก (root) C:\\',h:'CD\\  หรือ  CD..',c:()=>cwd.length===0},
+ {t:'เปิดอ่านเนื้อหาไฟล์ <b>README.TXT</b> บนหน้าจอ',h:'TYPE README.TXT',c:()=>last.cmd==='TYPE'&&last.ok&&last.rest.includes('README')},
+ {t:'คัดลอก <b>README.TXT</b> ไปไว้ในไดเรกทอรี SCHOOL',h:'COPY README.TXT SCHOOL',c:()=>has(['SCHOOL','README.TXT'])},
+ {t:'คัดลอกไฟล์ <b>.TXT ทุกไฟล์</b> ไปไว้ใน SCHOOL\\WORK ด้วยคำสั่งเดียว',h:'COPY *.TXT SCHOOL\\WORK',c:()=>has(['SCHOOL','WORK','README.TXT'])&&has(['SCHOOL','WORK','NOTE.TXT'])},
+ {t:'เปลี่ยนชื่อไฟล์ <b>NOTE.TXT</b> เป็น <b>MEMO.TXT</b>',h:'REN NOTE.TXT MEMO.TXT',c:()=>has(['MEMO.TXT'])&&!has(['NOTE.TXT'])},
+ {t:'ลบไฟล์สำรอง <b>TEMP.BAK</b> ทิ้ง',h:'DEL TEMP.BAK  (หรือ DEL *.BAK)',c:()=>!has(['TEMP.BAK'])},
+ {t:'ลบไดเรกทอรีว่างชื่อ <b>OLD</b>',h:'RD OLD',c:()=>!has(['OLD'])},
+ {t:'ดูรายชื่อไฟล์ในไดเรกทอรี <b>GAMES</b> โดยไม่ต้องเข้าไป',h:'DIR GAMES',c:()=>last.cmd==='DIR'&&last.ok&&last.rest.includes('GAMES')},
+ {t:'แสดงรายชื่อไฟล์ใน C:\\ แบบหลายคอลัมน์ (แนวกว้าง)',h:'DIR /W',c:()=>last.cmd==='DIR'&&last.ok&&last.rest.includes('/W')},
+ {t:'สร้างไฟล์ <b>SCHOOL\\NAME.TXT</b> แล้วพิมพ์ชื่อของคุณลงไป',h:'COPY CON SCHOOL\\NAME.TXT → พิมพ์ชื่อ → Enter → พิมพ์ ^Z → Enter',c:()=>has(['SCHOOL','NAME.TXT'])},
+ {t:'ตรวจดูเนื้อหาไฟล์ <b>SCHOOL\\NAME.TXT</b> ที่เพิ่งสร้าง',h:'TYPE SCHOOL\\NAME.TXT',c:()=>last.cmd==='TYPE'&&last.ok&&last.rest.includes('NAME.TXT')},
+ {t:'ลบ<b>ไฟล์ทั้งหมด</b>ในไดเรกทอรี SCHOOL\\WORK',h:'DEL SCHOOL\\WORK\\*.*',c:()=>{const n=node(['SCHOOL','WORK']);return n&&!Object.keys(n.c).length}},
+ {t:'ลบไดเรกทอรี <b>SCHOOL\\WORK</b> ที่ว่างแล้ว',h:'RD SCHOOL\\WORK',c:()=>!has(['SCHOOL','WORK'])},
+ {t:'ให้ DOS แสดงข้อความ <b>HELLO DOS</b> บนหน้าจอ',h:'ECHO HELLO DOS',c:()=>last.cmd==='ECHO'&&last.rest==='HELLO DOS'},
+ {t:'ตรวจดูว่าเครื่องนี้ใช้ DOS เวอร์ชันอะไร',h:'VER',c:()=>last.cmd==='VER'},
+ {t:'ภารกิจสุดท้าย: ล้างหน้าจอให้สะอาด',h:'CLS',c:()=>last.cmd==='CLS'}
+];
+function drawMission(){
+  $('#mScore').textContent='คะแนน '+score;$('#mProg').textContent=mi+'/'+MISSIONS.length;
+  $('#mList').innerHTML=MISSIONS.map((m,i)=>`<li class="${i<mi?'d':i===mi?'c':''}">${m.t}</li>`).join('');
+  $('#mHint').hidden=!hintUsed;
+  if(mi>=MISSIONS.length){$('#mCard').innerHTML='<b>ภารกิจครบแล้ว!</b> คุณได้ '+score+' จาก '+MISSIONS.length*10+' คะแนน';$('#hintB').hidden=true;return}
+  $('#hintB').hidden=false;
+  $('#mCard').innerHTML='<b>ภารกิจที่ '+(mi+1)+'</b><br>'+MISSIONS[mi].t;
+  $('#mHint').textContent='คำใบ้: '+MISSIONS[mi].h;
+}
+function checkMission(){
+  if(mi<MISSIONS.length&&MISSIONS[mi].c()){
+    const pts=hintUsed?5:10;score+=pts;mi++;hintUsed=false;
+    say('✔ ภารกิจสำเร็จ! +'+pts+' คะแนน','th gd');if(mi===MISSIONS.length)say('★ ผ่านครบทุกภารกิจ ★','gd');
+    drawMission();
+  }
+}
+function resetMis(){
+  fs=freshFS();cwd=[];env={PATH:'C:\\DOS',COMSPEC:'C:\\DOS\\COMMAND.COM',PROMPT:'$P$G'};promptStr='$P$G';conMode=null;score=0;mi=0;hintUsed=false;
+  out.textContent='';say('Starting MS-DOS...\n\nMicrosoft(R) MS-DOS(R) Version 6.22\n         (C)Copyright Microsoft Corp 1981-1994.\n');
+  say('พิมพ์คำสั่งแล้วกด Enter เพื่อทำภารกิจทางขวา (ภารกิจอยู่ด้านล่างบนมือถือ)','th');
+  setPr();drawMission();
+}
+$('#hintB').addEventListener('click',()=>{hintUsed=true;drawMission();inp.focus()});
+$('#resetB').addEventListener('click',()=>{resetMis();inp.focus()});
+scr.addEventListener('click',()=>{if(!getSelection().toString())inp.focus()});
+const hist=[];let hi=0;
+inp.addEventListener('keydown',e=>{
+  if(e.key==='ArrowUp'&&hist.length){hi=Math.max(0,hi-1);inp.value=hist[hi];e.preventDefault();return}
+  if(e.key==='ArrowDown'&&hist.length){hi=Math.min(hist.length,hi+1);inp.value=hist[hi]||'';e.preventDefault();return}
+  if(e.key!=='Enter')return;
+  const v=inp.value;inp.value='';
+  if(conMode){
+    say(v);
+    if(/^(\^Z|CTRL\+Z)$/i.test(v.trim())){const p=node(conMode.t.slice(0,-1));p.c[conMode.t[conMode.t.length-1]]=F(conMode.lines.join('\n'));conMode=null;say('        1 file(s) copied');last={cmd:'COPY',rest:'CON',ok:true};checkMission()}
+    else conMode.lines.push(v);
+    setPr();return}
+  say(promptText()+v.toUpperCase());if(v.trim()){hist.push(v);hi=hist.length}
+  run(v);setPr();
+});
+
+
+resetMis();
+}
+</script>
+</body>
+</html>
