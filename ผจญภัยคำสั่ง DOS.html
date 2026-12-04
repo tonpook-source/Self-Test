@@ -15,6 +15,7 @@
 :root{color-scheme:dark;--bg:#0a2a8a;--bg2:#06206e;--ink:#f2f4ff;--mut:#b7c2ef;--cy:#5ff2f2;--ye:#ffe45c;--ok:#7dff9a;--bad:#ff7a7a;--crt:#050806;--ph:#d9e4d6}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;background-image:radial-gradient(circle at 1px 1px,#ffffff10 1px,transparent 0);background-size:14px 14px}
 .band{padding:clamp(18px,3vw,36px) max(4vw,14px)}
 h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
@@ -67,14 +68,42 @@ ol.ms li.d{color:var(--ok)}ol.ms li.d::marker{content:"✔ "}
 ol.ms li.c{color:var(--ink);font-weight:600}
 @media(max-width:820px){.game{grid-template-columns:minmax(0,1fr)}.scr{height:52vh;font-size:19px}}
 </style>
+<style>
+.reg{max-width:520px;margin:0 auto;background:var(--bg2);border:2px solid #ffffff22;border-radius:12px;padding:22px}
+.reg h2{font-size:26px;margin-bottom:6px}
+.reg label{display:block;margin-top:14px;font-weight:600}
+.reg input{display:block;width:100%;min-height:48px;margin-top:6px;font:16px "IBM Plex Sans Thai",sans-serif;background:#fff;color:#0a1a4a;border:2px solid transparent;border-radius:6px;padding:8px 12px}
+.reg .two2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.reg .err{color:var(--bad);min-height:24px;margin-top:10px}
+.who{background:#ffffff10;border-radius:6px;padding:8px 12px;margin:10px 0 0;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.who b{color:var(--ye)}
+.who button{min-height:36px;background:none;border:1px solid #ffffff44;color:var(--mut);font-size:13px;padding:2px 10px}
+.cert{background:var(--crt);border:2px solid var(--ok);color:var(--ph);border-radius:8px;padding:14px;line-height:1.7}
+.cert b{color:var(--ok)}
+@media(max-width:480px){.reg .two2{grid-template-columns:minmax(0,1fr)}}
+</style>
 <main class="band wrap">
-<section id="v-mis" class="game">
+<section id="reg">
+  <form class="reg" id="regF" novalidate>
+    <h2>ลงชื่อก่อนเริ่มภารกิจ</h2>
+    <div style="color:var(--mut)">กรอกข้อมูลให้ครบ ชื่อจะแสดงบนหน้าสรุปผลเมื่อทำภารกิจครบ</div>
+    <div class="two2">
+      <label for="fn">ชื่อ<input id="fn" autocomplete="off" required></label>
+      <label for="ln">นามสกุล<input id="ln" autocomplete="off" required></label>
+    </div>
+    <label for="no">เลขที่<input id="no" inputmode="numeric" autocomplete="off" required style="max-width:160px"></label>
+    <div class="err" id="regE"></div>
+    <button class="btn" style="width:100%;min-height:52px;font-size:18px">เริ่มภารกิจ</button>
+  </form>
+</section>
+<section id="v-mis" class="game" hidden>
   <div class="mon">
     <div class="scr" id="scr" aria-label="หน้าจอ DOS จำลอง"><div id="out"></div><label class="inl"><span id="pr">C:\&gt;</span><input id="cmd" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="พิมพ์คำสั่ง"></label></div>
     <div class="led">POWER <i></i></div>
   </div>
   <aside class="side">
     <h2>ภารกิจ</h2>
+    <div class="who" id="who"></div>
     <div class="stat"><span id="mScore">คะแนน 0</span><span id="mProg">0/20</span></div>
     <div class="card" id="mCard"></div>
     <div class="hint" id="mHint" hidden></div>
@@ -217,35 +246,49 @@ function run(line){
   last={cmd,rest:R,ok};checkMission();
 }
 
+/* ---------- player ---------- */
+let player=null,hints=0,t0=0;
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('#regF').addEventListener('submit',e=>{
+  e.preventDefault();const fn=$('#fn').value.trim(),ln=$('#ln').value.trim(),no=$('#no').value.trim();
+  if(!fn||!ln||!no){$('#regE').textContent='กรุณากรอกชื่อ นามสกุล และเลขที่ให้ครบ';return}
+  if(!/^\d{1,3}$/.test(no)){$('#regE').textContent='เลขที่ต้องเป็นตัวเลข';return}
+  player={fn,ln,no};$('#regE').textContent='';$('#reg').hidden=true;$('#v-mis').hidden=false;
+  $('#who').innerHTML='<span>ผู้เล่น: <b>'+esc(fn+' '+ln)+'</b> · เลขที่ <b>'+esc(no)+'</b></span><button id="chg">เปลี่ยนผู้เล่น</button>';
+  $('#chg').addEventListener('click',()=>{$('#v-mis').hidden=true;$('#reg').hidden=false;$('#fn').value=$('#ln').value=$('#no').value='';$('#fn').focus()});
+  resetMis();say('สวัสดี '+fn+' '+ln+' (เลขที่ '+no+') เริ่มภารกิจได้เลย!','th');inp.focus();
+});
+
 /* ---------- missions ---------- */
 const has=p=>!!node(p);
 const MISSIONS=[
- {t:'ดูว่าในไดรฟ์ C: มีไฟล์และไดเรกทอรีอะไรบ้าง',h:'DIR',c:()=>last.cmd==='DIR'&&last.ok},
- {t:'สร้างไดเรกทอรีใหม่ชื่อ <b>SCHOOL</b> ที่ C:\\',h:'MD SCHOOL  (หรือ MKDIR SCHOOL)',c:()=>node(['SCHOOL'])?.t==='d'},
- {t:'ย้ายเข้าไปทำงานในไดเรกทอรี <b>SCHOOL</b>',h:'CD SCHOOL',c:()=>cwd.join()==='SCHOOL'},
- {t:'สร้างไดเรกทอรีย่อยชื่อ <b>WORK</b> ภายใน SCHOOL',h:'MD WORK  (ขณะอยู่ใน C:\\SCHOOL)',c:()=>node(['SCHOOL','WORK'])?.t==='d'},
- {t:'กลับไปที่ไดเรกทอรีราก (root) C:\\',h:'CD\\  หรือ  CD..',c:()=>cwd.length===0},
- {t:'เปิดอ่านเนื้อหาไฟล์ <b>README.TXT</b> บนหน้าจอ',h:'TYPE README.TXT',c:()=>last.cmd==='TYPE'&&last.ok&&last.rest.includes('README')},
- {t:'คัดลอก <b>README.TXT</b> ไปไว้ในไดเรกทอรี SCHOOL',h:'COPY README.TXT SCHOOL',c:()=>has(['SCHOOL','README.TXT'])},
- {t:'คัดลอกไฟล์ <b>.TXT ทุกไฟล์</b> ไปไว้ใน SCHOOL\\WORK ด้วยคำสั่งเดียว',h:'COPY *.TXT SCHOOL\\WORK',c:()=>has(['SCHOOL','WORK','README.TXT'])&&has(['SCHOOL','WORK','NOTE.TXT'])},
- {t:'เปลี่ยนชื่อไฟล์ <b>NOTE.TXT</b> เป็น <b>MEMO.TXT</b>',h:'REN NOTE.TXT MEMO.TXT',c:()=>has(['MEMO.TXT'])&&!has(['NOTE.TXT'])},
- {t:'ลบไฟล์สำรอง <b>TEMP.BAK</b> ทิ้ง',h:'DEL TEMP.BAK  (หรือ DEL *.BAK)',c:()=>!has(['TEMP.BAK'])},
- {t:'ลบไดเรกทอรีว่างชื่อ <b>OLD</b>',h:'RD OLD',c:()=>!has(['OLD'])},
- {t:'ดูรายชื่อไฟล์ในไดเรกทอรี <b>GAMES</b> โดยไม่ต้องเข้าไป',h:'DIR GAMES',c:()=>last.cmd==='DIR'&&last.ok&&last.rest.includes('GAMES')},
- {t:'แสดงรายชื่อไฟล์ใน C:\\ แบบหลายคอลัมน์ (แนวกว้าง)',h:'DIR /W',c:()=>last.cmd==='DIR'&&last.ok&&last.rest.includes('/W')},
- {t:'สร้างไฟล์ <b>SCHOOL\\NAME.TXT</b> แล้วพิมพ์ชื่อของคุณลงไป',h:'COPY CON SCHOOL\\NAME.TXT → พิมพ์ชื่อ → Enter → พิมพ์ ^Z → Enter',c:()=>has(['SCHOOL','NAME.TXT'])},
- {t:'ตรวจดูเนื้อหาไฟล์ <b>SCHOOL\\NAME.TXT</b> ที่เพิ่งสร้าง',h:'TYPE SCHOOL\\NAME.TXT',c:()=>last.cmd==='TYPE'&&last.ok&&last.rest.includes('NAME.TXT')},
- {t:'ลบ<b>ไฟล์ทั้งหมด</b>ในไดเรกทอรี SCHOOL\\WORK',h:'DEL SCHOOL\\WORK\\*.*',c:()=>{const n=node(['SCHOOL','WORK']);return n&&!Object.keys(n.c).length}},
- {t:'ลบไดเรกทอรี <b>SCHOOL\\WORK</b> ที่ว่างแล้ว',h:'RD SCHOOL\\WORK',c:()=>!has(['SCHOOL','WORK'])},
- {t:'ให้ DOS แสดงข้อความ <b>HELLO DOS</b> บนหน้าจอ',h:'ECHO HELLO DOS',c:()=>last.cmd==='ECHO'&&last.rest==='HELLO DOS'},
- {t:'ตรวจดูว่าเครื่องนี้ใช้ DOS เวอร์ชันอะไร',h:'VER',c:()=>last.cmd==='VER'},
- {t:'ภารกิจสุดท้าย: ล้างหน้าจอให้สะอาด',h:'CLS',c:()=>last.cmd==='CLS'}
+ {t:'ดูว่าในไดรฟ์ C: มีไฟล์และไดเรกทอรีอะไรบ้าง',h:'ชื่อคำสั่งย่อมาจาก Directory มีแค่ 3 ตัวอักษร',c:()=>last.cmd==='DIR'&&last.ok},
+ {t:'สร้างไดเรกทอรีใหม่ชื่อ <b>SCHOOL</b> ที่ C:\\',h:'ชื่อคำสั่งย่อมาจาก Make Directory แล้วเว้นวรรคตามด้วยชื่อที่ต้องการ',c:()=>node(['SCHOOL'])?.t==='d'},
+ {t:'ย้ายเข้าไปทำงานในไดเรกทอรี <b>SCHOOL</b>',h:'ชื่อคำสั่งย่อมาจาก Change Directory',c:()=>cwd.join()==='SCHOOL'},
+ {t:'สร้างไดเรกทอรีย่อยชื่อ <b>WORK</b> ภายใน SCHOOL',h:'ใช้คำสั่งเดียวกับภารกิจที่ 2 ตอนนี้คุณอยู่ใน SCHOOL แล้ว จึงไม่ต้องใส่ path เต็ม',c:()=>node(['SCHOOL','WORK'])?.t==='d'},
+ {t:'กลับไปที่ไดเรกทอรีราก (root) C:\\',h:'ใช้คำสั่งเปลี่ยนไดเรกทอรี ตามด้วยสัญลักษณ์ที่แทนราก (root) หรือสัญลักษณ์ที่แทนการถอยขึ้นหนึ่งระดับ',c:()=>cwd.length===0},
+ {t:'เปิดอ่านเนื้อหาไฟล์ <b>README.TXT</b> บนหน้าจอ',h:'ชื่อคำสั่งเป็นคำภาษาอังกฤษที่แปลว่า พิมพ์ ใช้แสดงเนื้อหาไฟล์ข้อความ',c:()=>last.cmd==='TYPE'&&last.ok&&last.rest.includes('README')},
+ {t:'คัดลอก <b>README.TXT</b> ไปไว้ในไดเรกทอรี SCHOOL',h:'รูปแบบคือ คำสั่ง  ต้นทาง  ปลายทาง',c:()=>has(['SCHOOL','README.TXT'])},
+ {t:'คัดลอกไฟล์ <b>.TXT ทุกไฟล์</b> ไปไว้ใน SCHOOL\\WORK ด้วยคำสั่งเดียว',h:'ใช้ wildcard (*) แทนชื่อไฟล์ใดๆ แล้วระบุ path ปลายทางให้ถึงไดเรกทอรีย่อย',c:()=>has(['SCHOOL','WORK','README.TXT'])&&has(['SCHOOL','WORK','NOTE.TXT'])},
+ {t:'เปลี่ยนชื่อไฟล์ <b>NOTE.TXT</b> เป็น <b>MEMO.TXT</b>',h:'ชื่อคำสั่งย่อมาจาก Rename รูปแบบคือ ชื่อเดิม แล้วตามด้วยชื่อใหม่',c:()=>has(['MEMO.TXT'])&&!has(['NOTE.TXT'])},
+ {t:'ลบไฟล์สำรอง <b>TEMP.BAK</b> ทิ้ง',h:'ชื่อคำสั่งย่อมาจาก Delete (มีอีกชื่อที่แปลว่า ลบด้วยยางลบ)',c:()=>!has(['TEMP.BAK'])},
+ {t:'ลบไดเรกทอรีว่างชื่อ <b>OLD</b>',h:'ชื่อคำสั่งย่อมาจาก Remove Directory',c:()=>!has(['OLD'])},
+ {t:'ดูรายชื่อไฟล์ในไดเรกทอรี <b>GAMES</b> โดยไม่ต้องเข้าไป',h:'ใช้คำสั่งเดียวกับภารกิจที่ 1 แต่บอกด้วยว่าอยากดูไดเรกทอรีไหน',c:()=>last.cmd==='DIR'&&last.ok&&last.rest.includes('GAMES')},
+ {t:'แสดงรายชื่อไฟล์ใน C:\\ แบบหลายคอลัมน์ (แนวกว้าง)',h:'ใช้คำสั่งดูรายชื่อไฟล์ เติมสวิตช์ / ตามด้วยตัวอักษรแรกของคำว่า Wide',c:()=>last.cmd==='DIR'&&last.ok&&last.rest.includes('/W')},
+ {t:'สร้างไฟล์ <b>SCHOOL\\NAME.TXT</b> แล้วพิมพ์ชื่อของคุณลงไป',h:'คัดลอกจากอุปกรณ์ CON (คีย์บอร์ด) ไปเป็นไฟล์ เมื่อพิมพ์เสร็จให้จบด้วย Ctrl+Z หรือ F6 (หรือพิมพ์ ^Z) แล้วกด Enter',c:()=>has(['SCHOOL','NAME.TXT'])},
+ {t:'ตรวจดูเนื้อหาไฟล์ <b>SCHOOL\\NAME.TXT</b> ที่เพิ่งสร้าง',h:'ใช้คำสั่งเดียวกับภารกิจที่ 6 แต่ไฟล์อยู่ในไดเรกทอรีย่อย ต้องระบุ path ด้วย',c:()=>last.cmd==='TYPE'&&last.ok&&last.rest.includes('NAME.TXT')},
+ {t:'ลบ<b>ไฟล์ทั้งหมด</b>ในไดเรกทอรี SCHOOL\\WORK',h:'ใช้คำสั่งลบไฟล์กับ wildcard ที่แทนทุกชื่อและทุกนามสกุล แล้วระบุ path ให้ถึง WORK',c:()=>{const n=node(['SCHOOL','WORK']);return n&&!Object.keys(n.c).length}},
+ {t:'ลบไดเรกทอรี <b>SCHOOL\\WORK</b> ที่ว่างแล้ว',h:'ไดเรกทอรีว่างแล้ว ใช้คำสั่งเดียวกับภารกิจที่ 11 แต่ต้องระบุ path',c:()=>!has(['SCHOOL','WORK'])},
+ {t:'ให้ DOS แสดงข้อความ <b>HELLO DOS</b> บนหน้าจอ',h:'ชื่อคำสั่งเป็นคำที่แปลว่า เสียงสะท้อน แล้วตามด้วยข้อความ',c:()=>last.cmd==='ECHO'&&last.rest==='HELLO DOS'},
+ {t:'ตรวจดูว่าเครื่องนี้ใช้ DOS เวอร์ชันอะไร',h:'ชื่อคำสั่งย่อมาจาก Version',c:()=>last.cmd==='VER'},
+ {t:'ภารกิจสุดท้าย: ล้างหน้าจอให้สะอาด',h:'ชื่อคำสั่งย่อมาจาก Clear Screen',c:()=>last.cmd==='CLS'}
 ];
 function drawMission(){
   $('#mScore').textContent='คะแนน '+score;$('#mProg').textContent=mi+'/'+MISSIONS.length;
   $('#mList').innerHTML=MISSIONS.map((m,i)=>`<li class="${i<mi?'d':i===mi?'c':''}">${m.t}</li>`).join('');
   $('#mHint').hidden=!hintUsed;
-  if(mi>=MISSIONS.length){$('#mCard').innerHTML='<b>ภารกิจครบแล้ว!</b> คุณได้ '+score+' จาก '+MISSIONS.length*10+' คะแนน';$('#hintB').hidden=true;return}
+  if(mi>=MISSIONS.length){const sec=Math.round((Date.now()-t0)/1000),d=new Date(),p=n=>String(n).padStart(2,'0');
+    $('#mCard').innerHTML='<div class="cert"><b>✔ ผ่านครบ 20 ภารกิจ</b><br>ชื่อ–สกุล: '+esc(player?player.fn+' '+player.ln:'-')+'<br>เลขที่: '+esc(player?player.no:'-')+'<br>คะแนน: <b>'+score+'/'+MISSIONS.length*10+'</b> · ใช้คำใบ้ '+hints+' ครั้ง<br>เวลาที่ใช้: '+Math.floor(sec/60)+' นาที '+sec%60+' วินาที<br>เสร็จเมื่อ: '+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+(d.getFullYear()+543)+' '+p(d.getHours())+':'+p(d.getMinutes())+' น.</div><div style="margin-top:8px;color:var(--ye);font-size:14px">แคปหน้าจอนี้ส่งครูผู้สอน</div>';$('#hintB').hidden=true;return}
   $('#hintB').hidden=false;
   $('#mCard').innerHTML='<b>ภารกิจที่ '+(mi+1)+'</b><br>'+MISSIONS[mi].t;
   $('#mHint').textContent='คำใบ้: '+MISSIONS[mi].h;
@@ -258,18 +301,19 @@ function checkMission(){
   }
 }
 function resetMis(){
-  fs=freshFS();cwd=[];env={PATH:'C:\\DOS',COMSPEC:'C:\\DOS\\COMMAND.COM',PROMPT:'$P$G'};promptStr='$P$G';conMode=null;score=0;mi=0;hintUsed=false;
+  fs=freshFS();cwd=[];env={PATH:'C:\\DOS',COMSPEC:'C:\\DOS\\COMMAND.COM',PROMPT:'$P$G'};promptStr='$P$G';conMode=null;score=0;mi=0;hintUsed=false;hints=0;t0=Date.now();
   out.textContent='';say('Starting MS-DOS...\n\nMicrosoft(R) MS-DOS(R) Version 6.22\n         (C)Copyright Microsoft Corp 1981-1994.\n');
   say('พิมพ์คำสั่งแล้วกด Enter เพื่อทำภารกิจทางขวา (ภารกิจอยู่ด้านล่างบนมือถือ)','th');
   setPr();drawMission();
 }
-$('#hintB').addEventListener('click',()=>{hintUsed=true;drawMission();inp.focus()});
+$('#hintB').addEventListener('click',()=>{if(!hintUsed)hints++;hintUsed=true;drawMission();inp.focus()});
 $('#resetB').addEventListener('click',()=>{resetMis();inp.focus()});
 scr.addEventListener('click',()=>{if(!getSelection().toString())inp.focus()});
 const hist=[];let hi=0;
 inp.addEventListener('keydown',e=>{
   if(e.key==='ArrowUp'&&hist.length){hi=Math.max(0,hi-1);inp.value=hist[hi];e.preventDefault();return}
   if(e.key==='ArrowDown'&&hist.length){hi=Math.min(hist.length,hi+1);inp.value=hist[hi]||'';e.preventDefault();return}
+  if(conMode&&(e.key==='F6'||(e.ctrlKey&&e.key.toLowerCase()==='z'))){e.preventDefault();inp.value='^Z';return}
   if(e.key!=='Enter')return;
   const v=inp.value;inp.value='';
   if(conMode){
@@ -282,7 +326,6 @@ inp.addEventListener('keydown',e=>{
 });
 
 
-resetMis();
 }
 </script>
 </body>
