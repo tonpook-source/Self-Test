@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowledge Arena: BIOS และพาร์ทิชัน</title>
+<meta name="claude:search" content="เกมแอคชัน RPG มุมมองจากด้านบนบนเว็บเบราว์เซอร์ ผู้เล่นเดินในอารีน่าลายแผงวงจร ตีมอนสเตอร์ เก็บเลเวล ใช้สกิล Q W E R และตอบคำถามปรนัยเรื่อง BIOS ขั้นตอนการบูต UEFI พาร์ทิชัน และระบบไฟล์ คล้ายเกม MOBA แบบเล่นคนเดียว มีหน้าสรุปผลสำหรับแคปหน้าจอส่งครู">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: เกมแอคชันสนุก อ่านง่ายสำหรับนักศึกษา
+   IDEA: อารีน่าคือแผงวงจรเมนบอร์ด ศัตรูคือบั๊กและไวรัส
+   PICTURE: แคนวาสเต็มจอ ตัวละครและมอนสเตอร์วาดเอง
+   COLOUR and TYPE: กรมท่าเข้ม เขียวแผงวงจร ทองและฟ้าเป็นแสง / Kanit + Sarabun
+   LAYOUT: HUD มุมซ้ายบน แถบสกิลกลางล่าง มินิแมปขวาล่าง */
+:root{--bg:#0B1324;--panel:rgba(12,20,38,.88);--line:#2B3D63;--ink:#EEF3FB;--soft:#A9B8D3;--gold:#FFD166;--cyan:#4CC9F0;--green:#5BD18B;--red:#EF476F;--hp:#EF476F;--mp:#4C8DF0;--xp:#FFD166}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 'Sarabun',Tahoma,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+canvas#game{position:fixed;inset:0;display:block;cursor:crosshair}
+.hidden{display:none!important}
+h1,h2,h3,.hfont{font-family:'Kanit',Tahoma,sans-serif}
+button{font-family:'Kanit',Tahoma,sans-serif;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+
+/* HUD */
+#hud{position:fixed;left:14px;top:14px;width:330px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#hName{font-family:'Kanit',Tahoma,sans-serif;font-size:19px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin:2px 0 8px}
+.meta b{color:var(--ink);font-family:'Kanit',Tahoma,sans-serif;font-weight:600}
+.meta .sc b{color:var(--gold)}
+.bar{position:relative;height:18px;background:#1B2742;border-radius:9px;overflow:hidden;margin-top:6px}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:9px;transition:width .12s}
+.bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}
+#bHp i{background:linear-gradient(90deg,#C9184A,#EF476F)}
+#bMp i{background:linear-gradient(90deg,#3A6FD8,#4CC9F0)}
+#bXp{height:10px}#bXp i{background:linear-gradient(90deg,#F4A259,#FFD166)}
+#hBuff{font-size:13px;color:var(--gold);margin-top:6px;min-height:0}
+#hStats{font-size:13px;color:var(--soft);margin-top:6px}
+#hStats b{color:var(--ink)}
+#topRight{position:fixed;right:14px;top:14px;display:flex;gap:8px}
+#topRight button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;min-height:40px}
+
+/* Skill bar */
+#skills{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.slot{position:relative;width:68px;height:68px;border-radius:12px;border:2px solid #3B5182;background:#14203A;overflow:hidden;padding:0}
+.slot svg{position:absolute;inset:8px;width:48px;height:48px}
+.slot .cdov{position:absolute;inset:0}
+.slot .cdt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 22px 'Kanit',Tahoma,sans-serif;color:#fff;text-shadow:0 2px 4px #000}
+.slot .key{position:absolute;left:4px;top:2px;font:700 13px 'Kanit',Tahoma,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+.slot .mpc{position:absolute;right:4px;bottom:2px;font:600 12px 'Kanit',Tahoma,sans-serif;color:#9CC7FF;text-shadow:0 1px 2px #000}
+.slot .lv{position:absolute;left:4px;bottom:4px;display:flex;gap:2px}
+.slot .lv i{width:5px;height:5px;border-radius:50%;background:#FFD166}
+.slot.nomp{filter:grayscale(.85) brightness(.7)}
+.slot.ready{border-color:#6FA8FF;box-shadow:0 0 12px rgba(76,201,240,.45) inset}
+.hint{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);font-size:13px;color:var(--soft);background:rgba(12,20,38,.7);padding:4px 12px;border-radius:999px;pointer-events:none;white-space:nowrap}
+
+/* Overlays */
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,10,22,.78);backdrop-filter:blur(3px);overflow:auto}
+.box{width:min(640px,100%);background:#101B33;border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 22px;border-radius:12px;border:0;font-size:18px;font-weight:600}
+.btn.pri{background:linear-gradient(180deg,#FFD166,#F4A259);color:#2A1A00}
+.btn.sec{background:#1E2C4D;color:var(--ink);border:1px solid #3B5182}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="พื้นที่เล่นเกม"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="hName"></div>
+  <div class="meta"><span>เลขที่ <b id="hNo"></b></span><span>เลเวล <b id="hLv">1</b></span><span class="sc">คะแนน <b id="hScore">0</b></span></div>
+  <div class="bar" id="bHp"><i></i><span></span></div>
+  <div class="bar" id="bMp"><i></i><span></span></div>
+  <div class="bar" id="bXp"><i></i></div>
+  <div id="hBuff"></div>
+  <div id="hStats">กำจัดมอนสเตอร์ <b id="hKills">0</b> · ตอบถูก <b id="hQuiz">0/0</b></div>
+</div>
+<div id="topRight" class="hidden"><button id="btnMute" type="button">เสียง: เปิด</button><button id="btnPause" type="button">หยุด (Esc)</button></div>
+<div id="skills" class="hidden"></div>
+<div id="hint" class="hint hidden">คลิกขวาหรือลูกศรเพื่อเดิน · คลิกซ้ายที่มอนสเตอร์เพื่อโจมตี · Q W E R ใช้สกิล (เล็งตามเมาส์)</div>
+
+<style>
+#login .box{width:min(720px,100%)}
+.logo{font:700 clamp(34px,6vw,52px)/1.05 'Kanit',Tahoma,sans-serif;margin:0;background:linear-gradient(90deg,#FFD166,#4CC9F0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{color:var(--soft);font-size:17px;margin:6px 0 20px}
+.field{display:block;margin-bottom:14px}
+.field span{display:block;font-weight:600;margin-bottom:6px}
+.field input{width:100%;min-height:48px;font:16px 'Sarabun',Tahoma,sans-serif;padding:10px 14px;border-radius:12px;border:1px solid #3B5182;background:#0B1324;color:var(--ink)}
+.err{color:#FF8FA3;font-size:15px;min-height:22px;margin:0 0 8px}
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;background:#0B1324;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:6px 0 20px;font-size:15px;color:var(--soft)}
+.how b{color:var(--ink)}
+.how .full{grid-column:1/-1}
+@media(max-width:600px){.how{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div id="login" class="overlay">
+  <form class="box" id="loginForm" novalidate>
+    <h1 class="logo">Knowledge Arena</h1>
+    <p class="tag">ผจญภัยในเมนบอร์ด: ปราบไวรัสด้วยความรู้เรื่อง BIOS และพาร์ทิชัน</p>
+    <label class="field"><span>ชื่อ-นามสกุล ผู้เล่น</span><input id="inName" maxlength="60" autocomplete="name" placeholder="เช่น สมชาย ใจดี"></label>
+    <label class="field"><span>เลขที่</span><input id="inNo" maxlength="6" inputmode="numeric" placeholder="เช่น 12"></label>
+    <p class="err" id="loginErr"></p>
+    <div class="how">
+      <div><b>เดิน:</b> คลิกขวา (กดค้างได้) หรือปุ่มลูกศร</div>
+      <div><b>โจมตี:</b> คลิกซ้ายที่มอนสเตอร์ หรือยืนใกล้ ๆ จะตีอัตโนมัติ</div>
+      <div><b>สกิล:</b> Q W E R หรือ 1 2 3 4 (เล็งตามเมาส์)</div>
+      <div><b>หยุดเกม:</b> Esc · <b>ปิดเสียง:</b> M</div>
+      <div class="full"><b>คำถาม:</b> จะเด้งขึ้นเมื่อเลเวลอัป เปิดกล่องสมบัติ และเมื่อโจมตีบอสที่มีโล่ความรู้ ตอบถูกได้บัฟ ตอบผิดเสีย HP · ถึงเลเวล 6 บอสใหญ่จะปรากฏ</div>
+    </div>
+    <button class="btn pri" type="submit" style="width:100%">เริ่มเกม</button>
+  </form>
+</div>
+
+<style>
+#quiz .box{width:min(760px,100%)}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.qkind{font:600 20px 'Kanit',Tahoma,sans-serif;color:var(--gold)}
+.qtopic{font-size:14px;background:#1E2C4D;border:1px solid #3B5182;border-radius:999px;padding:4px 12px;color:#BFD8FF}
+.qtext{font:500 23px/1.45 'Kanit',Tahoma,sans-serif;margin:6px 0 18px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;min-height:52px;padding:12px 16px;border-radius:12px;border:2px solid #3B5182;background:#14203A;color:var(--ink);font:17px/1.45 'Sarabun',Tahoma,sans-serif}
+.opt b{font-family:'Kanit',Tahoma,sans-serif;color:var(--cyan);flex:none;width:22px}
+.opt:hover:not(:disabled){border-color:var(--cyan);background:#18294B}
+.opt.ok{border-color:#3DDC97;background:#12362B}
+.opt.bad{border-color:#EF476F;background:#3A1426}
+.opt:disabled{cursor:default}
+.fb{margin-top:16px;border-radius:14px;padding:14px 16px}
+.fb.ok{background:#12362B;border:1px solid #3DDC97}
+.fb.bad{background:#3A1426;border:1px solid #EF476F}
+.fb h3{margin:0 0 4px;font-size:20px}
+.fb p{margin:4px 0 0}
+.fb .ex{color:#D6E2F5}
+.qfoot{display:flex;justify-content:flex-end;margin-top:16px}
+.qhelp{font-size:13px;color:var(--soft);margin-top:10px}
+</style>
+<div id="quiz" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="qText">
+  <div class="box">
+    <div class="qhead"><div class="qkind" id="qKind"></div><div class="qtopic" id="qTopic"></div></div>
+    <div class="qtext" id="qText"></div>
+    <div class="opts" id="qOpts"></div>
+    <div id="qFb"></div>
+    <div class="qfoot"><button class="btn pri hidden" id="qNext" type="button">กลับไปสู้ต่อ</button></div>
+    <div class="qhelp" id="qHelp">เกมหยุดชั่วคราวระหว่างตอบ · กดปุ่ม 1–4 เพื่อเลือกคำตอบได้</div>
+  </div>
+</div>
+
+<div id="pauseOv" class="overlay hidden"><div class="box" style="text-align:center;width:min(420px,100%)"><h2 style="margin:0 0 8px">หยุดเกมชั่วคราว</h2><p style="color:var(--soft);margin:0 0 18px">กด Esc หรือปุ่มด้านล่างเพื่อเล่นต่อ</p><button class="btn pri" id="btnResume" type="button">เล่นต่อ</button></div></div>
+
+<style>
+#result .box{width:min(760px,100%);padding:0;overflow:hidden}
+.rhead{padding:26px 28px 18px;text-align:center}
+.rhead.win{background:linear-gradient(135deg,#1F6F5C,#14324F)}
+.rhead.lose{background:linear-gradient(135deg,#6B1D3A,#1C2340)}
+.rtitle{font:700 clamp(32px,6vw,48px)/1.1 'Kanit',Tahoma,sans-serif;margin:0}
+.rsub{color:#D6E2F5;margin:6px 0 0}
+.rbody{padding:20px 28px 8px}
+.rname{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
+.rname .n{font:600 22px 'Kanit',Tahoma,sans-serif}
+.rname .no{font:600 20px 'Kanit',Tahoma,sans-serif;color:var(--gold)}
+.rgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:#0B1324;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat .k{font-size:14px;color:var(--soft)}
+.stat .v{font:700 28px/1.2 'Kanit',Tahoma,sans-serif;white-space:nowrap}
+.stat.hl .v{color:var(--gold)}
+.topics{margin-top:14px;display:grid;gap:6px}
+.trow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,2fr) 64px;gap:10px;align-items:center;font-size:14px}
+.trow .tb{height:10px;background:#1B2742;border-radius:5px;overflow:hidden}
+.trow .tb i{display:block;height:100%;background:linear-gradient(90deg,#3DDC97,#4CC9F0)}
+.trow .tv{text-align:right;color:var(--soft);white-space:nowrap}
+.rtime{font-size:13px;color:var(--soft);margin-top:12px}
+.ract{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:18px 28px 26px}
+@media(max-width:600px){.rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.rbody,.rhead{padding-left:16px;padding-right:16px}}
+#shotOv .box{width:min(860px,100%);text-align:center}
+#shotImg{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);margin:12px 0}
+</style>
+<div id="result" class="overlay hidden">
+  <div class="box">
+    <div class="rhead" id="rHead"><h2 class="rtitle" id="rTitle"></h2><p class="rsub" id="rSub"></p></div>
+    <div class="rbody">
+      <div class="rname"><span class="n" id="rName"></span><span class="no" id="rNo"></span></div>
+      <div class="rgrid" id="rGrid"></div>
+      <div class="topics" id="rTopics"></div>
+      <div class="rtime" id="rTime"></div>
+    </div>
+    <div class="ract">
+      <button class="btn pri" id="btnAgain" type="button">เล่นอีกครั้ง</button>
+      <button class="btn sec" id="btnShot" type="button">แคปหน้าจอ / บันทึกผล</button>
+      <button class="btn sec" id="btnChange" type="button">เปลี่ยนผู้เล่น</button>
+    </div>
+  </div>
+</div>
+<div id="shotOv" class="overlay hidden">
+  <div class="box">
+    <h2 style="margin:0">ภาพสรุปผลการเล่น</h2>
+    <p style="color:var(--soft);margin:6px 0 0" id="shotMsg">คลิกขวาที่ภาพแล้วเลือก “บันทึกรูปภาพเป็น…” (บนมือถือให้กดค้างที่ภาพ) หรือแคปหน้าจอนี้ส่งครูได้เลย</p>
+    <img id="shotImg" alt="ภาพสรุปผลการเล่น">
+    <button class="btn pri" id="btnShotClose" type="button">ปิด</button>
+  </div>
+</div>
+
+<script>
+{
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('game'),ctx=canvas.getContext('2d');
+const FH="'Kanit', Tahoma, sans-serif",FB="'Sarabun', Tahoma, sans-serif";
+let VW=0,VH=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=window.innerWidth;VH=window.innerHeight;canvas.width=Math.floor(VW*DPR);canvas.height=Math.floor(VH*DPR);canvas.style.width=VW+'px';canvas.style.height=VH+'px';}
+window.addEventListener('resize',resize);resize();
+
+const WORLD={w:2400,h:1600};
+const BOSS_LEVEL=6;
+const rand=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ---------------- คลังคำถาม ---------------- */
+const TOPICS=['BIOS คืออะไร','ขั้นตอนการบูตเครื่อง','BIOS กับ UEFI','พาร์ทิชัน','ระบบไฟล์'];
+const QUESTIONS=[
+{t:0,q:'BIOS ย่อมาจากอะไร',c:['Basic Input/Output System','Binary Integrated Operating System','Boot Internal Operating Software','Basic Install Output Setup'],a:0,e:'BIOS = Basic Input/Output System คือเฟิร์มแวร์พื้นฐานที่ทำงานเป็นโปรแกรมแรกเมื่อเปิดเครื่อง'},
+{t:0,q:'โปรแกรม BIOS ถูกเก็บไว้ที่ใด',c:['ฮาร์ดดิสก์ไดรฟ์ C:','ชิป ROM หรือ Flash บนเมนบอร์ด','หน่วยความจำ RAM','หน่วยความจำของการ์ดจอ'],a:1,e:'BIOS เป็นเฟิร์มแวร์ที่ฝังอยู่ในชิป ROM/Flash บนเมนบอร์ด จึงทำงานได้แม้ยังไม่มีฮาร์ดดิสก์'},
+{t:0,q:'ค่าที่ผู้ใช้ตั้งใน BIOS เช่น วันเวลา และลำดับการบูต ถูกเก็บไว้ที่ใด',c:['ไฟล์ในไดรฟ์ C:','หน่วยความจำ CMOS ที่มีถ่าน CR2032 เลี้ยงไฟ','หน่วยความจำ RAM หลัก','แคชของ CPU'],a:1,e:'ค่าตั้งของ BIOS อยู่ใน CMOS ซึ่งต้องมีไฟเลี้ยงตลอด จึงใช้ถ่านกระดุม CR2032 จ่ายไฟตอนปิดเครื่อง'},
+{t:0,q:'เปิดเครื่องแล้ววันเวลารีเซ็ตกลับเป็นค่าเริ่มต้นทุกครั้ง สาเหตุที่น่าจะเป็นที่สุดคืออะไร',c:['การ์ดจอเสีย','ฮาร์ดดิสก์เต็ม','แบตเตอรี่ CMOS หมด','ติดไวรัสในไฟล์เอกสาร'],a:2,e:'เมื่อถ่าน CMOS หมด ค่าที่ตั้งไว้ใน CMOS จะหายเมื่อปิดเครื่อง วันเวลาจึงรีเซ็ตทุกครั้ง'},
+{t:0,q:'ข้อใด “ไม่ใช่” หน้าที่ของ BIOS',c:['ตรวจสอบฮาร์ดแวร์ด้วย POST','ค้นหาอุปกรณ์บูตตามลำดับ Boot Order','ให้ผู้ใช้ตั้งค่าผ่านหน้า BIOS Setup','ตรวจจับและลบไวรัสในไฟล์งานของผู้ใช้'],a:3,e:'การสแกนไวรัสในไฟล์เป็นงานของโปรแกรมแอนติไวรัสบนระบบปฏิบัติการ ไม่ใช่หน้าที่ของ BIOS'},
+{t:1,q:'สิ่งแรกที่ BIOS ทำหลังจากกดปุ่ม Power คืออะไร',c:['โหลด Kernel','POST (Power-On Self-Test)','แสดงหน้าล็อกอิน','ฟอร์แมตดิสก์'],a:1,e:'POST คือการตรวจสอบฮาร์ดแวร์ตัวเองหลังเปิดเครื่อง เช่น CPU, RAM และการ์ดจอ เป็นขั้นตอนแรกของ BIOS'},
+{t:1,q:'ลำดับขั้นตอนการบูตข้อใดถูกต้อง',c:['Bootloader → POST → Kernel → OS','POST → หาอุปกรณ์บูต → Bootloader → Kernel → OS','Kernel → POST → Bootloader → OS','POST → Kernel → หาอุปกรณ์บูต → Bootloader'],a:1,e:'เปิดเครื่อง → POST → หาอุปกรณ์บูตตาม Boot Order → โหลด Bootloader → โหลด Kernel → OS พร้อมใช้งาน'},
+{t:1,q:'Bootloader ที่นิยมใช้กับระบบปฏิบัติการ Linux คือข้อใด',c:['GRUB','POST','CMOS','NTFS'],a:0,e:'GRUB เป็น Bootloader ยอดนิยมของ Linux ส่วน Windows ใช้ Windows Boot Manager'},
+{t:1,q:'ข้อความ “No bootable device” ตอนเปิดเครื่อง หมายถึงอะไร',c:['RAM เสีย','ไม่พบดิสก์ที่บูตได้ หรือลำดับ Boot Order ไม่ถูกต้อง','ถ่าน CMOS หมด','อินเทอร์เน็ตหลุด'],a:1,e:'BIOS หาอุปกรณ์ที่มี Bootloader ไม่เจอ ควรตรวจสายดิสก์ และลำดับ Boot Order ใน BIOS Setup'},
+{t:1,q:'Kernel มีบทบาทอย่างไรในขั้นตอนการบูต',c:['เป็นโปรแกรมตรวจฮาร์ดแวร์ก่อนบูต','เป็นแกนกลางของระบบปฏิบัติการ ถูกโหลดเข้าหน่วยความจำเพื่อจัดการฮาร์ดแวร์และทรัพยากร','เป็นตารางเก็บข้อมูลพาร์ทิชัน','เป็นถ่านเลี้ยงหน่วยความจำ CMOS'],a:1,e:'Bootloader จะโหลด Kernel ซึ่งเป็นแกนกลางของ OS เข้าหน่วยความจำ แล้ว Kernel จึงเริ่มไดรเวอร์และบริการต่าง ๆ'},
+{t:2,q:'UEFI ย่อมาจากอะไร',c:['Universal External File Index','Unified Extensible Firmware Interface','Unique Electronic Format Input','Unified Emergency Firmware Install'],a:1,e:'UEFI = Unified Extensible Firmware Interface เป็นเฟิร์มแวร์รุ่นใหม่ที่มาแทน BIOS แบบเดิม'},
+{t:2,q:'UEFI ทำงานคู่กับตารางพาร์ทิชันแบบใดเป็นหลัก',c:['MBR','GPT','FAT32','CMOS'],a:1,e:'UEFI ใช้คู่กับ GPT ส่วน BIOS แบบเดิม (Legacy) ใช้คู่กับ MBR'},
+{t:2,q:'ความสามารถใดที่ UEFI มี แต่ BIOS แบบเดิม (Legacy) ไม่มี',c:['POST','Secure Boot','ลำดับ Boot Order','การตั้งวันเวลา'],a:1,e:'Secure Boot ตรวจสอบว่าโปรแกรมบูตได้รับการรับรอง ช่วยป้องกันมัลแวร์ที่แอบฝังตอนบูต มีเฉพาะใน UEFI'},
+{t:2,q:'ข้อกำหนดของ Windows 11 ด้านเฟิร์มแวร์และความปลอดภัยคือข้อใด',c:['BIOS แบบ Legacy และดิสก์ MBR','UEFI ที่รองรับ Secure Boot และชิป TPM 2.0','ฮาร์ดดิสก์ FAT32 เท่านั้น','ไม่มีข้อกำหนดด้านเฟิร์มแวร์'],a:1,e:'Windows 11 ต้องใช้ UEFI ที่รองรับ Secure Boot และ TPM 2.0 เครื่องที่ตั้งเป็น Legacy จึงติดตั้งไม่ผ่าน'},
+{t:2,q:'โหมด CSM (Compatibility Support Module) ใน UEFI มีไว้เพื่ออะไร',c:['เร่งความเร็ว CPU','จำลองการทำงานแบบ BIOS เดิม เพื่อบูตระบบเก่าหรือดิสก์ MBR','สำรองข้อมูลอัตโนมัติ','แบ่งพาร์ทิชันให้อัตโนมัติ'],a:1,e:'CSM ทำให้เครื่อง UEFI บูตแบบ Legacy ได้ เหมาะกับระบบปฏิบัติการรุ่นเก่า แต่จะใช้ Secure Boot ไม่ได้'},
+{t:3,q:'พาร์ทิชัน (Partition) หมายถึงอะไร',c:['การรวมดิสก์หลายลูกเป็นลูกเดียว','การแบ่งพื้นที่ดิสก์หนึ่งลูกเป็นหลายส่วน ที่ OS มองเห็นเหมือนไดรฟ์แยกกัน','การบีบอัดไฟล์ให้เล็กลง','การลบข้อมูลทั้งหมดในดิสก์'],a:1,e:'พาร์ทิชันคือการแบ่งพื้นที่ดิสก์ เหมือนกั้นบ้านหลังเดียวเป็นหลายห้อง เช่น ไดรฟ์ C: และ D:'},
+{t:3,q:'ข้อใดเป็นประโยชน์ของการแยกพาร์ทิชันระบบ (C:) กับข้อมูล (D:)',c:['ทำให้ดิสก์มีความจุมากขึ้น','ลง Windows ใหม่โดยฟอร์แมตเฉพาะ C: ได้ ข้อมูลใน D: ยังอยู่','ทำให้อินเทอร์เน็ตเร็วขึ้น','ทำให้ไม่ต้องสำรองข้อมูลอีกเลย'],a:1,e:'การแยกระบบกับข้อมูลช่วยให้ติดตั้ง OS ใหม่ได้ง่าย แต่ยังต้องสำรองข้อมูล เพราะถ้าดิสก์เสียทั้งลูก ทุกพาร์ทิชันก็เสีย'},
+{t:3,q:'ดิสก์แบบ MBR สร้าง Primary Partition ได้สูงสุดกี่พาร์ทิชัน',c:['2','4','16','128'],a:1,e:'MBR มี Primary ได้สูงสุด 4 พาร์ทิชัน ถ้าต้องการมากกว่านั้นต้องใช้ Extended Partition ส่วน GPT ใน Windows ได้ถึง 128'},
+{t:3,q:'ต้องการใช้ดิสก์ขนาด 4 TB ทั้งลูกเป็นดิสก์บูต ควรใช้ตารางพาร์ทิชันแบบใด',c:['MBR','GPT','FAT32','CMOS'],a:1,e:'MBR รองรับดิสก์ได้ประมาณ 2 TB ดิสก์ 4 TB จึงควรใช้ GPT (คู่กับ UEFI)'},
+{t:3,q:'ข้อใดกล่าวถูกต้องเกี่ยวกับการแบ่งพาร์ทิชัน',c:['การแบ่งพาร์ทิชันเท่ากับการสำรองข้อมูลแล้ว','แต่ละพาร์ทิชันใช้ระบบไฟล์ต่างกันได้','ดิสก์หนึ่งลูกมีได้เพียงพาร์ทิชันเดียว','พาร์ทิชันทำให้ความจุดิสก์รวมเพิ่มขึ้น'],a:1,e:'แต่ละพาร์ทิชันฟอร์แมตเป็นระบบไฟล์ต่างกันได้ เช่น NTFS สำหรับ Windows และ ext4 สำหรับ Linux'},
+{t:4,q:'ระบบไฟล์ FAT32 จำกัดขนาดไฟล์เดี่ยวไว้สูงสุดเท่าใด',c:['2 GB','4 GB','16 GB','ไม่จำกัด'],a:1,e:'FAT32 เก็บไฟล์เดี่ยวได้ไม่เกิน 4 GB ไฟล์วิดีโอขนาดใหญ่จึงคัดลอกลงไม่ได้'},
+{t:4,q:'ต้องการแฟลชไดรฟ์ที่ใช้ได้ทั้ง Windows และ macOS และเก็บไฟล์ใหญ่กว่า 4 GB ควรฟอร์แมตเป็นระบบไฟล์ใด',c:['FAT32','exFAT','ext4','CMOS'],a:1,e:'exFAT ไม่มีข้อจำกัด 4 GB และใช้ได้ทั้ง Windows, macOS และ Linux รุ่นใหม่ เหมาะกับแฟลชไดรฟ์และ SD Card'},
+{t:4,q:'ระบบไฟล์ที่นิยมใช้เป็นไดรฟ์ระบบของ Linux คือข้อใด',c:['NTFS','FAT32','ext4','exFAT'],a:2,e:'ext4 เป็นระบบไฟล์หลักของ Linux มีระบบ Journaling ช่วยลดความเสียหายเมื่อไฟดับ'},
+{t:4,q:'ไดรฟ์ C: ที่ติดตั้ง Windows ใช้ระบบไฟล์ใดเป็นหลัก',c:['NTFS','ext4','FAT16','exFAT'],a:0,e:'Windows ติดตั้งบน NTFS ซึ่งรองรับสิทธิ์การเข้าถึงไฟล์ การเข้ารหัส และ Journaling'},
+{t:4,q:'การฟอร์แมต (Format) พาร์ทิชัน หมายถึงอะไร',c:['การแบ่งดิสก์เพิ่มอีกหนึ่งส่วน','การสร้างระบบไฟล์ลงบนพาร์ทิชัน ทำให้ข้อมูลเดิมในพาร์ทิชันนั้นหาย','การอัปเดต BIOS','การเพิ่มความจุดิสก์'],a:1,e:'การฟอร์แมตคือการสร้างระบบไฟล์ใหม่ลงบนพาร์ทิชัน ข้อมูลเดิมในพาร์ทิชันนั้นจะถูกลบ'}
+];
+let deck=[];
+function nextQuestion(){if(!deck.length)deck=shuffle(QUESTIONS.map((_,i)=>i));return QUESTIONS[deck.pop()];}
+
+/* ---------------- เสียง (Web Audio API) ---------------- */
+let AC=null,master=null,muted=false,noiseBuf=null,lastHitSnd=0;
+function initAudio(){try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.5;master.connect(AC.destination);noiseBuf=AC.createBuffer(1,AC.sampleRate*0.5,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}if(AC.state==='suspended')AC.resume();}catch(e){AC=null;}}
+function tone(f,dur,type='sine',vol=.15,to=null,delay=0){if(!AC||muted)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.03);}
+function noise(dur,vol=.2,freq=1200,delay=0,ftype='lowpass'){if(!AC||muted)return;const t=AC.currentTime+delay,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf;f.type=ftype;f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.02);}
+const SFX={
+ slash(){const n=performance.now();if(n-lastHitSnd<50)return;lastHitSnd=n;noise(.12,.18,2600,0,'bandpass');tone(320,.08,'square',.04,140);},
+ hurt(){tone(180,.15,'sawtooth',.08,90);},
+ fire(){tone(500,.25,'sawtooth',.08,1300);noise(.2,.06,3000,0,'highpass');},
+ boom(){noise(.45,.35,600);tone(120,.35,'sine',.2,40);},
+ dash(){tone(900,.15,'triangle',.08,2200);noise(.12,.08,4000,0,'highpass');},
+ meteor(){tone(200,.7,'sawtooth',.06,700);},
+ kill(){tone(660,.08,'triangle',.07);tone(990,.1,'triangle',.06,null,.06);},
+ level(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.12,null,i*.09));},
+ correct(){tone(784,.14,'triangle',.14);tone(1175,.25,'triangle',.14,null,.12);},
+ wrong(){tone(220,.22,'sawtooth',.1,150);tone(160,.3,'sawtooth',.1,110,.15);},
+ chest(){[880,1109,1319].forEach((f,i)=>tone(f,.12,'sine',.1,null,i*.06));},
+ boss(){tone(90,1.2,'sawtooth',.12,60);noise(1,.12,300);},
+ win(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.3,'triangle',.13,null,i*.12));},
+ lose(){[392,330,262,196].forEach((f,i)=>tone(f,.32,'sine',.13,null,i*.16));},
+ deny(){tone(150,.08,'square',.05);}
+};
+
+/* ---------------- ข้อมูลเกม ---------------- */
+const MT={
+ slime:{name:'สไลม์บั๊ก',hp:45,atk:7,speed:80,r:18,exp:14,score:10,color:'#5BD18B'},
+ wolf:{name:'หมาป่าไวรัส',hp:62,atk:10,speed:135,r:19,exp:20,score:15,color:'#B48CFF'},
+ archer:{name:'ภูตมัลแวร์',hp:50,atk:9,speed:75,r:18,exp:24,score:20,color:'#FF9F5A',ranged:true},
+ golem:{name:'โกเลมฮาร์ดดิสก์เสีย',hp:480,atk:22,speed:66,r:36,exp:160,score:150,color:'#8FA3BF',mini:true},
+ boss:{name:'ราชาไวรัสบูตเซกเตอร์',hp:3400,atk:28,speed:55,r:64,exp:0,score:2000,color:'#E0475B',boss:true}
+};
+const SK={
+ Q:{name:'ลูกไฟเฟิร์มแวร์',mp:15,cd:2.5,desc:'ยิงลูกไฟไปทางเมาส์ ระเบิดเป็นวง',col:'#FF7A3D'},
+ W:{name:'คลื่น POST',mp:28,cd:6,desc:'คลื่นกระแทกรอบตัว ผลักศัตรูออก',col:'#4CC9F0'},
+ E:{name:'Fast Boot',mp:20,cd:7,desc:'พุ่งไปทางเมาส์ อมตะชั่วครู่',col:'#FFD166'},
+ R:{name:'ฟอร์แมตล้างไวรัส',mp:60,cd:20,desc:'อุกกาบาตใหญ่ตกที่ตำแหน่งเมาส์',col:'#C77DFF'}
+};
+const SKICON={
+ Q:'<svg viewBox="0 0 48 48"><defs><radialGradient id="gq" cx=".5" cy=".6"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".5" stop-color="#FF9F1C"/><stop offset="1" stop-color="#D62828"/></radialGradient></defs><path d="M24 4c4 8 14 13 14 25a14 14 0 0 1-28 0c0-7 4-10 6-14 1 4 3 6 5 6-1-6 1-12 3-17z" fill="url(#gq)"/></svg>',
+ W:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="6" fill="#E0FBFC"/><circle cx="24" cy="24" r="13" fill="none" stroke="#4CC9F0" stroke-width="4"/><circle cx="24" cy="24" r="20" fill="none" stroke="#4CC9F0" stroke-width="3" opacity=".55"/></svg>',
+ E:'<svg viewBox="0 0 48 48"><path d="M28 3 9 27h12l-3 18 21-26H27z" fill="#FFD166" stroke="#F4A259" stroke-width="2" stroke-linejoin="round"/></svg>',
+ R:'<svg viewBox="0 0 48 48"><path d="M6 6l20 20" stroke="#E0AAFF" stroke-width="5" stroke-linecap="round" opacity=".6"/><circle cx="30" cy="30" r="13" fill="#9D4EDD"/><circle cx="26" cy="26" r="5" fill="#E0AAFF"/><circle cx="35" cy="34" r="3" fill="#5A189A"/></svg>'
+};
+
+let G=null,player=null;
+const keys={};
+const mouse={x:0,y:0,rdown:false};
+let quizCur=null,lastName='',lastNo='';
+
+function expFor(l){return Math.round(50+l*l*12+l*20);}
+function newGame(name,no){
+ player={x:WORLD.w/2,y:WORLD.h/2,r:22,speed:250,hp:220,maxHp:220,mp:100,maxMp:100,atk:22,atkRange:120,atkCd:.7,atkT:0,level:1,exp:0,expNext:expFor(1),target:null,moveTo:null,invuln:0,buff:0,face:0,dash:null,hurt:0,swing:0,lv:{Q:1,W:1,E:1,R:1},cd:{Q:0,W:0,E:0,R:0},dead:false};
+ G={name,no,time:0,running:true,paused:false,over:false,monsters:[],proj:[],eproj:[],fx:[],parts:[],texts:[],chests:[],
+  kills:0,score:0,answered:0,correct:0,topic:TOPICS.map(()=>({a:0,c:0})),spawnT:1,miniT:40,chestT:14,boss:null,bossSpawned:false,
+  queue:[],quizOpen:false,nid:1,announce:null,cam:{x:player.x-VW/2,y:player.y-VH/2},shake:0,endT:-1,win:false,marker:null};
+ for(let i=0;i<5;i++)spawnMonster('slime');
+ announce('ภารกิจเริ่มแล้ว!','กำจัดบั๊กและไวรัสในเมนบอร์ด เก็บเลเวลให้ถึง '+BOSS_LEVEL+' เพื่อเรียกบอสใหญ่');
+ $('hName').textContent=name;$('hNo').textContent=no;
+ buildSkillBar();
+ ['hud','topRight','skills','hint'].forEach(id=>$(id).classList.remove('hidden'));
+ setTimeout(()=>$('hint').classList.add('hidden'),12000);
+}
+function announce(text,sub,col){G.announce={text,sub:sub||'',t:3.2,col:col||'#FFD166'};}
+
+/* ---------------- สร้างฉากหลัง (ลายแผงวงจร) ---------------- */
+const bg=document.createElement('canvas');bg.width=WORLD.w;bg.height=WORLD.h;
+(function drawBG(){const b=bg.getContext('2d');
+ const g=b.createRadialGradient(WORLD.w/2,WORLD.h/2,200,WORLD.w/2,WORLD.h/2,1500);g.addColorStop(0,'#123A33');g.addColorStop(1,'#0A1F25');b.fillStyle=g;b.fillRect(0,0,WORLD.w,WORLD.h);
+ b.strokeStyle='rgba(120,220,180,.06)';b.lineWidth=1;for(let x=0;x<=WORLD.w;x+=40){b.beginPath();b.moveTo(x,0);b.lineTo(x,WORLD.h);b.stroke();}for(let y=0;y<=WORLD.h;y+=40){b.beginPath();b.moveTo(0,y);b.lineTo(WORLD.w,y);b.stroke();}
+ for(let i=0;i<140;i++){let x=Math.round(rand(0,WORLD.w)/40)*40,y=Math.round(rand(0,WORLD.h)/40)*40;b.strokeStyle='rgba(212,175,55,'+rand(.12,.28)+')';b.lineWidth=rand(2,4);b.beginPath();b.moveTo(x,y);for(let s=0;s<4;s++){if(Math.random()<.5)x+=Math.round(rand(-6,6))*40;else y+=Math.round(rand(-5,5))*40;b.lineTo(x,y);}b.stroke();b.fillStyle='rgba(230,190,80,.35)';b.beginPath();b.arc(x,y,5,0,7);b.fill();}
+ const chips=[['CPU',1200,800,200],['RAM',500,350,120],['ROM BIOS',1900,380,130],['CMOS',420,1250,100],['SSD',1950,1230,140]];
+ for(const [t,cx,cy,s] of chips){b.fillStyle='rgba(10,18,24,.75)';b.strokeStyle='rgba(160,200,190,.25)';b.lineWidth=3;b.fillRect(cx-s/2,cy-s/2,s,s);b.strokeRect(cx-s/2,cy-s/2,s,s);b.fillStyle='rgba(200,200,200,.18)';for(let k=-s/2+10;k<s/2-6;k+=16){b.fillRect(cx+k,cy-s/2-10,6,10);b.fillRect(cx+k,cy+s/2,6,10);b.fillRect(cx-s/2-10,cy+k,10,6);b.fillRect(cx+s/2,cy+k,10,6);}b.fillStyle='rgba(200,230,220,.28)';b.font='600 '+Math.round(s/6)+'px Tahoma, sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(t,cx,cy);}
+ b.strokeStyle='#3BAF8A';b.lineWidth=10;b.strokeRect(5,5,WORLD.w-10,WORLD.h-10);
+})();
+
+/* ---------------- ระบบมอนสเตอร์ ---------------- */
+function spawnMonster(type,x,y){
+ const T=MT[type],L=player.level,hs=1+.2*(L-1),as=1+.1*(L-1);
+ if(x===undefined){let n=0;do{x=rand(80,WORLD.w-80);y=rand(80,WORLD.h-80);n++;}while(Math.hypot(x-player.x,y-player.y)<480&&n<40);}
+ const m={id:G.nid++,type,x,y,r:T.r,maxHp:Math.round(T.hp*(T.boss?1:hs)),atk:T.atk*as,speed:T.speed,exp:Math.round(T.exp*(1+.1*(L-1))),score:T.score,atkT:rand(.6,1.4),hurt:0,spawn:.6,skillT:rand(2,4),phase:0,kb:{x:0,y:0},wob:Math.random()*6,dead:false};
+ m.hp=m.maxHp;
+ if(T.boss){m.boss=true;m.shieldUp=true;m.shieldT=0;m.quizCd=0;m.msgT=0;}
+ G.monsters.push(m);return m;
+}
+function updateSpawns(dt){
+ const L=player.level;G.spawnT-=dt;
+ const normal=G.monsters.filter(m=>!MT[m.type].mini&&!m.boss).length;
+ const cap=G.boss?6:6+L*2;
+ if(G.spawnT<=0){G.spawnT=Math.max(.55,1.5-L*.1)*(G.boss?1.8:1);if(normal<cap){const r=Math.random();spawnMonster(L>=3&&r<.25?'archer':(L>=2&&r<.55?'wolf':'slime'));}}
+ G.miniT-=dt;if(G.miniT<=0){G.miniT=45;if(L>=2&&G.monsters.filter(m=>m.type==='golem').length<2){spawnMonster('golem');announce('มินิบอสปรากฏ!','โกเลมฮาร์ดดิสก์เสียกำลังเข้ามา ระวังท่ากระแทกพื้น','#8FD3FF');}}
+ G.chestT-=dt;if(G.chestT<=0){G.chestT=rand(18,26);if(G.chests.length<2){let x,y,n=0;do{x=rand(120,WORLD.w-120);y=rand(120,WORLD.h-120);n++;}while(Math.hypot(x-player.x,y-player.y)<300&&n<30);G.chests.push({x,y,t:0});}}
+}
+function spawnBoss(){
+ G.bossSpawned=true;const a=Math.atan2(WORLD.h/2-player.y,WORLD.w/2-player.x)+rand(-.6,.6);
+ const x=clamp(player.x+Math.cos(a)*650,150,WORLD.w-150),y=clamp(player.y+Math.sin(a)*650,150,WORLD.h-150);
+ G.boss=spawnMonster('boss',x,y);SFX.boss();G.shake=.8;
+ announce('บอสใหญ่ปรากฏตัว!','ราชาไวรัสบูตเซกเตอร์มีโล่ความรู้ โจมตีมันแล้วตอบคำถามให้ถูกเพื่อทำลายโล่','#FF6B81');
+}
+function updateMonsters(dt){
+ const p=player;
+ for(const m of G.monsters){
+  if(m.dead)continue;
+  if(m.spawn>0){m.spawn-=dt;continue;}
+  const T=MT[m.type];m.hurt=Math.max(0,m.hurt-dt);m.atkT-=dt;m.wob+=dt*4;
+  m.x+=m.kb.x*dt;m.y+=m.kb.y*dt;const kd=Math.pow(.02,dt);m.kb.x*=kd;m.kb.y*=kd;
+  const dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy)||1;let move=1;
+  if(T.ranged){if(d<230)move=-1;else if(d<390)move=0;if(d<480&&m.atkT<=0){m.atkT=2.1;const sp=300;G.eproj.push({x:m.x,y:m.y,vx:dx/d*sp,vy:dy/d*sp,r:8,life:2.5,dmg:m.atk,col:'#FF9F5A'});}}
+  if(m.type==='golem'){m.skillT-=dt;if(m.skillT<=0&&d<380){m.skillT=4.5;G.fx.push({type:'tele',x:p.x,y:p.y,r:120,t:0,dur:1,dmg:m.atk*1.3,owner:'enemy',col:'#FF6B6B'});}}
+  if(m.boss)bossAI(m,dt,d,dx,dy);
+  if(move!==0&&d>m.r+p.r){const sp=m.speed*(m.hurt>0?.6:1);m.x+=dx/d*sp*dt*move;m.y+=dy/d*sp*dt*move;}
+  if(!T.ranged&&d<m.r+p.r+6&&m.atkT<=0){m.atkT=m.boss?1.2:1;hurtPlayer(m.atk);}
+  m.x=clamp(m.x,m.r+10,WORLD.w-m.r-10);m.y=clamp(m.y,m.r+10,WORLD.h-m.r-10);
+ }
+ const ms=G.monsters;
+ for(let i=0;i<ms.length;i++)for(let j=i+1;j<ms.length;j++){const a=ms[i],b=ms[j];if(a.dead||b.dead)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,o=a.r+b.r-d;if(o>0){const wa=a.boss?0:(b.boss?1:.5),wb=1-wa;a.x-=dx/d*o*wa;a.y-=dy/d*o*wa;b.x+=dx/d*o*wb;b.y+=dy/d*o*wb;}}
+}
+function bossAI(m,dt,d,dx,dy){
+ if(!m.shieldUp){m.shieldT-=dt;if(m.shieldT<=0){m.shieldUp=true;addText(m.x,m.y-m.r-40,'โล่ความรู้กลับมาแล้ว!','#7FDBFF',24);}}
+ m.quizCd=Math.max(0,m.quizCd-dt);m.msgT=Math.max(0,m.msgT-dt);
+ m.skillT-=dt;
+ if(m.skillT<=0){
+  m.phase=(m.phase+1)%4;m.skillT=m.hp<m.maxHp*.5?1.9:2.7;
+  if(m.phase===0){for(let i=0;i<18;i++){const a=i/18*Math.PI*2;G.eproj.push({x:m.x,y:m.y,vx:Math.cos(a)*230,vy:Math.sin(a)*230,r:10,life:3.5,dmg:m.atk*.7,col:'#FF4D6D'});}}
+  else if(m.phase===1){const b=Math.atan2(dy,dx);for(let i=-2;i<=2;i++){const a=b+i*.16;G.eproj.push({x:m.x,y:m.y,vx:Math.cos(a)*330,vy:Math.sin(a)*330,r:9,life:3,dmg:m.atk*.6,col:'#FFB703'});}}
+  else if(m.phase===2){if(G.monsters.length<22)for(let i=0;i<3;i++){const a=rand(0,6.28);spawnMonster('slime',clamp(m.x+Math.cos(a)*110,40,WORLD.w-40),clamp(m.y+Math.sin(a)*110,40,WORLD.h-40));}addText(m.x,m.y-m.r-30,'เรียกลูกน้อง!','#FF8FA3',22);}
+  else{G.fx.push({type:'tele',x:player.x,y:player.y,r:150,t:0,dur:1,dmg:m.atk*1.5,owner:'enemy',col:'#FF4D6D'});}
+ }
+}
+function damageMonster(m,dmg,o={}){
+ if(m.dead||m.spawn>0)return;
+ if(m.boss&&m.shieldUp&&!o.pure){dmg*=.15;
+  if(m.quizCd<=0&&!G.quizOpen&&!G.queue.some(q=>q.kind==='boss')){m.quizCd=7;queueQuiz('boss');}
+  if(m.msgT<=0){m.msgT=1.2;addText(m.x,m.y-m.r-36,'โล่ความรู้! ลดดาเมจ 85%','#7FDBFF',20);}
+ }
+ dmg=Math.max(1,Math.round(dmg));m.hp-=dmg;m.hurt=.12;
+ addText(m.x+rand(-14,14),m.y-m.r-8,o.big?o.big+' '+dmg:(o.crit?dmg+'!':String(dmg)),o.big?'#FFD166':(o.crit?'#FFD166':'#FFFFFF'),o.big?34:(o.crit?28:21));
+ burst(m.x,m.y,MT[m.type].color,o.big?30:6,o.big?260:140);
+ if(m.hp<=0)killMonster(m);
+}
+function killMonster(m){
+ m.dead=true;G.kills++;G.score+=m.score;SFX.kill();burst(m.x,m.y,MT[m.type].color,m.boss?120:(MT[m.type].mini?40:16),m.boss?420:220);
+ if(player.target===m)player.target=null;
+ if(MT[m.type].mini){addText(m.x,m.y-50,'+ฟื้นฟู HP','#5BD18B',22);player.hp=Math.min(player.maxHp,player.hp+player.maxHp*.25);}
+ if(m.boss){G.win=true;G.endT=2.2;G.shake=1;announce('ชัยชนะ!','ปราบราชาไวรัสบูตเซกเตอร์สำเร็จ','#3DDC97');return;}
+ gainExp(m.exp);
+}
+
+/* ---------------- ผู้เล่น ---------------- */
+function atkPow(){return player.atk*(player.buff>0?1.5:1);}
+function gainExp(x){const p=player;p.exp+=x;addText(p.x,p.y-p.r-30,'+'+x+' EXP','#FFD166',16);while(p.exp>=p.expNext){p.exp-=p.expNext;levelUp();}}
+function levelUp(){
+ const p=player;p.level++;p.expNext=expFor(p.level);p.maxHp+=28;p.maxMp+=10;p.atk+=5;p.hp=p.maxHp;p.mp=p.maxMp;G.score+=50;
+ SFX.level();G.fx.push({type:'ring',x:p.x,y:p.y,r0:20,r1:160,t:0,dur:.6,col:'#FFD166',w:8});G.fx.push({type:'beam',x:p.x,y:p.y,t:0,dur:.9});
+ addText(p.x,p.y-p.r-50,'LEVEL UP! เลเวล '+p.level,'#FFD166',30);
+ queueQuiz('level');
+ if(p.level>=BOSS_LEVEL&&!G.bossSpawned)spawnBoss();
+}
+function hurtPlayer(d,force){
+ const p=player;if(p.dead)return;if(!force&&p.invuln>0)return;
+ d=Math.max(1,Math.round(d));p.hp-=d;p.hurt=.25;addText(p.x+rand(-10,10),p.y-p.r-12,'-'+d,'#FF6B81',22);SFX.hurt();G.shake=Math.max(G.shake,.18);
+ if(p.hp<=0){p.hp=0;if(!G.quizOpen)playerDie();}
+}
+function playerDie(){if(player.dead)return;player.dead=true;burst(player.x,player.y,'#4CC9F0',60,300);G.win=false;G.endT=1.6;announce('พลังชีวิตหมด!','ระบบล่ม… แต่ความรู้ยังอยู่ ลองใหม่อีกครั้ง','#FF6B81');}
+function nearestMonster(x,y,maxD){let best=null,bd=maxD;for(const m of G.monsters){if(m.dead||m.spawn>0)continue;const d=Math.hypot(m.x-x,m.y-y)-m.r;if(d<bd){bd=d;best=m;}}return best;}
+function updatePlayer(dt){
+ const p=player;if(p.dead)return;
+ p.atkT-=dt;p.invuln=Math.max(0,p.invuln-dt);p.hurt=Math.max(0,p.hurt-dt);p.swing=Math.max(0,p.swing-dt);if(p.buff>0)p.buff=Math.max(0,p.buff-dt);
+ for(const k in p.cd)p.cd[k]=Math.max(0,p.cd[k]-dt);
+ p.mp=Math.min(p.maxMp,p.mp+(5+p.level*.7)*dt);p.hp=Math.min(p.maxHp,p.hp+(1+p.level*.35)*dt);
+ if(p.dash){const D=p.dash;p.x+=D.vx*dt;p.y+=D.vy*dt;p.x=clamp(p.x,p.r+10,WORLD.w-p.r-10);p.y=clamp(p.y,p.r+10,WORLD.h-p.r-10);
+  for(const m of G.monsters){if(!m.dead&&!D.hit.has(m.id)&&Math.hypot(m.x-p.x,m.y-p.y)<m.r+50){D.hit.add(m.id);damageMonster(m,D.dmg);}}
+  G.parts.push({x:p.x+rand(-8,8),y:p.y+rand(-8,8),vx:0,vy:0,life:.35,max:.35,col:'#FFD166',s:rand(4,8)});
+  D.t-=dt;if(D.t<=0)p.dash=null;return;}
+ if(mouse.rdown){const w=mouseWorld();p.moveTo={x:w.x,y:w.y};p.target=null;}
+ const kx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ky=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+ let vx=0,vy=0;
+ if(kx||ky){const l=Math.hypot(kx,ky);vx=kx/l;vy=ky/l;p.moveTo=null;p.target=null;}
+ else if(p.target&&!p.target.dead){const d=dist(p,p.target);if(d>p.atkRange+p.target.r-6){vx=(p.target.x-p.x)/d;vy=(p.target.y-p.y)/d;}}
+ else if(p.moveTo){const d=dist(p,p.moveTo);if(d<6)p.moveTo=null;else{vx=(p.moveTo.x-p.x)/d;vy=(p.moveTo.y-p.y)/d;}}
+ p.x=clamp(p.x+vx*p.speed*dt,p.r+10,WORLD.w-p.r-10);p.y=clamp(p.y+vy*p.speed*dt,p.r+10,WORLD.h-p.r-10);
+ if(vx||vy)p.face=Math.atan2(vy,vx);
+ if(p.target&&p.target.dead)p.target=null;
+ let t=p.target&&dist(p,p.target)<=p.atkRange+p.target.r?p.target:null;
+ if(!t)t=nearestMonster(p.x,p.y,p.atkRange);
+ if(t&&p.atkT<=0){p.atkT=p.atkCd;p.face=Math.atan2(t.y-p.y,t.x-p.x);p.swing=.22;const crit=Math.random()<.15;damageMonster(t,atkPow()*(crit?1.8:1)*rand(.9,1.1),{crit});G.fx.push({type:'slash',x:p.x,y:p.y,a:p.face,t:0,dur:.2,col:p.buff>0?'#FFD166':'#E0FBFC'});SFX.slash();}
+ for(let i=G.chests.length-1;i>=0;i--){const c=G.chests[i];if(Math.hypot(c.x-p.x,c.y-p.y)<p.r+26){G.chests.splice(i,1);SFX.chest();burst(c.x,c.y,'#FFD166',24,200);queueQuiz('chest');if(p.moveTo&&Math.hypot(p.moveTo.x-c.x,p.moveTo.y-c.y)<40)p.moveTo=null;}}
+}
+function skillMult(k){return 1+.3*(player.lv[k]-1);}
+function skillCd(k){return SK[k].cd*Math.max(.55,1-.08*(player.lv[k]-1));}
+function cast(k){
+ if(!G||!G.running||G.paused||G.quizOpen||player.dead)return;
+ const p=player,S=SK[k];
+ if(p.cd[k]>0){SFX.deny();return;}
+ if(p.mp<S.mp){SFX.deny();addText(p.x,p.y-p.r-30,'มานาไม่พอ','#9CC7FF',18);return;}
+ p.mp-=S.mp;p.cd[k]=skillCd(k);
+ const w=mouseWorld(),a=Math.atan2(w.y-p.y,w.x-p.x);p.face=a;const M=skillMult(k);
+ if(k==='Q'){G.proj.push({x:p.x+Math.cos(a)*30,y:p.y+Math.sin(a)*30,vx:Math.cos(a)*720,vy:Math.sin(a)*720,r:13,life:1.1,dmg:atkPow()*2.2*M});SFX.fire();}
+ else if(k==='W'){G.fx.push({type:'ring',x:p.x,y:p.y,r0:30,r1:190,t:0,dur:.4,col:'#4CC9F0',w:14});G.shake=.25;SFX.boom();
+  for(const m of G.monsters){if(m.dead)continue;const d=Math.hypot(m.x-p.x,m.y-p.y);if(d<190+m.r){damageMonster(m,atkPow()*1.8*M);if(!m.boss){const n=d||1;m.kb.x=(m.x-p.x)/n*520;m.kb.y=(m.y-p.y)/n*520;}}}}
+ else if(k==='E'){p.dash={vx:Math.cos(a)*1550,vy:Math.sin(a)*1550,t:.18,hit:new Set(),dmg:atkPow()*1.3*M};p.invuln=Math.max(p.invuln,.45);p.moveTo=null;p.target=null;SFX.dash();}
+ else if(k==='R'){const d=Math.min(650,Math.hypot(w.x-p.x,w.y-p.y)),tx=p.x+Math.cos(a)*d,ty=p.y+Math.sin(a)*d;G.fx.push({type:'tele',x:tx,y:ty,r:220,t:0,dur:.8,dmg:atkPow()*5*M,owner:'player',col:'#C77DFF'});SFX.meteor();}
+}
+function updateProjectiles(dt){
+ for(const b of G.proj){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;G.parts.push({x:b.x,y:b.y,vx:rand(-30,30),vy:rand(-30,30),life:.3,max:.3,col:'#FF9F1C',s:rand(3,7)});
+  let hit=b.life<=0||b.x<0||b.y<0||b.x>WORLD.w||b.y>WORLD.h;
+  if(!hit)for(const m of G.monsters){if(!m.dead&&m.spawn<=0&&Math.hypot(m.x-b.x,m.y-b.y)<m.r+b.r){hit=true;break;}}
+  if(hit){b.life=-1;G.fx.push({type:'boom',x:b.x,y:b.y,r:80,t:0,dur:.35,col:'#FF7A3D'});SFX.boom();for(const m of G.monsters){if(!m.dead&&Math.hypot(m.x-b.x,m.y-b.y)<80+m.r)damageMonster(m,b.dmg);}}
+ }
+ G.proj=G.proj.filter(b=>b.life>0);
+ for(const b of G.eproj){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(!player.dead&&Math.hypot(player.x-b.x,player.y-b.y)<player.r+b.r){b.life=-1;hurtPlayer(b.dmg);}}
+ G.eproj=G.eproj.filter(b=>b.life>0&&b.x>-50&&b.y>-50&&b.x<WORLD.w+50&&b.y<WORLD.h+50);
+}
+function updateFx(dt){
+ for(const e of G.fx){e.t+=dt;
+  if(e.type==='tele'&&e.t>=e.dur&&!e.done){e.done=true;
+   if(e.owner==='enemy'){if(!player.dead&&Math.hypot(player.x-e.x,player.y-e.y)<e.r+player.r*.5)hurtPlayer(e.dmg);G.fx.push({type:'boom',x:e.x,y:e.y,r:e.r,t:0,dur:.4,col:e.col});SFX.boom();G.shake=Math.max(G.shake,.3);}
+   else{for(const m of G.monsters){if(!m.dead&&Math.hypot(m.x-e.x,m.y-e.y)<e.r+m.r)damageMonster(m,e.dmg);}G.fx.push({type:'boom',x:e.x,y:e.y,r:e.r,t:0,dur:.55,col:'#C77DFF'});burst(e.x,e.y,'#E0AAFF',50,380);SFX.boom();G.shake=.5;}
+  }}
+ G.fx=G.fx.filter(e=>e.t<e.dur+(e.type==='tele'?.01:0)&&!(e.type==='tele'&&e.done));
+ for(const q of G.parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.92;q.vy*=.92;q.life-=dt;}
+ G.parts=G.parts.filter(q=>q.life>0);if(G.parts.length>700)G.parts.splice(0,G.parts.length-700);
+ for(const t of G.texts){t.y-=40*dt;t.life-=dt;}G.texts=G.texts.filter(t=>t.life>0);
+ for(const c of G.chests)c.t+=dt;
+ if(G.announce){G.announce.t-=dt;if(G.announce.t<=0)G.announce=null;}
+ if(G.marker){G.marker.t-=dt;if(G.marker.t<=0)G.marker=null;}
+ G.shake=Math.max(0,G.shake-dt);
+}
+function burst(x,y,col,n,sp){for(let i=0;i<n;i++){const a=rand(0,6.28),s=rand(sp*.3,sp);G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.3,.7),max:.7,col,s:rand(2,5)});}}
+function addText(x,y,txt,col,size){G.texts.push({x,y,txt,col,size:size||20,life:1,max:1});}
+
+/* ---------------- ระบบคำถาม ---------------- */
+function queueQuiz(kind){G.queue.push({kind});}
+const KIND={level:'เลเวลอัป! ตอบให้ถูกเพื่อรับรางวัล',chest:'กล่องสมบัติ! ตอบให้ถูกเพื่อเปิดกล่อง',boss:'ทำลายโล่ความรู้ของบอส!'};
+function openQuiz(){
+ const item=G.queue.shift();if(item.kind==='boss'&&(!G.boss||G.boss.dead||!G.boss.shieldUp))return;
+ const Q=nextQuestion();const order=shuffle([0,1,2,3]);
+ quizCur={kind:item.kind,Q,order,done:false,apply:null};G.quizOpen=true;mouse.rdown=false;for(const k in keys)keys[k]=false;
+ $('qKind').textContent=KIND[item.kind];$('qTopic').textContent='หัวข้อ: '+TOPICS[Q.t];$('qText').textContent=Q.q;
+ $('qOpts').innerHTML=order.map((oi,i)=>'<button class="opt" type="button" data-i="'+i+'"><b>'+'ABCD'[i]+'</b><span>'+esc(Q.c[oi])+'</span></button>').join('');
+ $('qFb').innerHTML='';$('qNext').classList.add('hidden');$('qHelp').classList.remove('hidden');
+ $('quiz').classList.remove('hidden');
+ const first=$('qOpts').querySelector('button');if(first)first.focus();
+}
+function answerQuiz(i){
+ if(!quizCur||quizCur.done)return;quizCur.done=true;
+ const {Q,order,kind}=quizCur,chosen=order[i],ok=chosen===Q.a;
+ G.answered++;G.topic[Q.t].a++;
+ const btns=[...$('qOpts').children];btns.forEach((b,j)=>{b.disabled=true;if(order[j]===Q.a)b.classList.add('ok');else if(j===i)b.classList.add('bad');});
+ const p=player;let msg='';
+ if(ok){G.correct++;G.topic[Q.t].c++;G.score+=100;SFX.correct();
+  if(kind==='level'){const up=['Q','W','E','R'].filter(k=>p.lv[k]<5);
+   if(up.length&&Math.random()<.65){const k=up[Math.floor(Math.random()*up.length)];msg='อัปเกรดสกิล '+k+': '+SK[k].name+' เป็นเลเวล '+(p.lv[k]+1)+' (แรงขึ้นและคูลดาวน์สั้นลง)';quizCur.apply=()=>{p.lv[k]++;buildSkillBar();};}
+   else{msg='พลังโจมตีถาวร +8';quizCur.apply=()=>{p.atk+=8;};}}
+  else if(kind==='chest'){msg='บัฟพลังโจมตี ×1.5 นาน 20 วินาที ฟื้นฟู HP 35% และมานาเต็ม';quizCur.apply=()=>{p.buff=20;p.hp=Math.min(p.maxHp,p.hp+p.maxHp*.35);p.mp=p.maxMp;};}
+  else{msg='โจมตีคริติคอลใส่บอส 15% ของพลังชีวิตสูงสุด และโล่แตกนาน 12 วินาที';G.score+=200;quizCur.apply=()=>{const b=G.boss;if(b&&!b.dead){b.shieldUp=false;b.shieldT=12;G.fx.push({type:'ring',x:b.x,y:b.y,r0:b.r,r1:b.r+160,t:0,dur:.5,col:'#7FDBFF',w:12});G.shake=.6;damageMonster(b,b.maxHp*.15,{pure:true,big:'KNOWLEDGE STRIKE!'});}};}
+ }else{SFX.wrong();const pct=kind==='boss'?.2:(kind==='chest'?.15:.12),d=Math.round(p.maxHp*pct);msg='เสียพลังชีวิต '+d+' HP';quizCur.apply=()=>{hurtPlayer(d,true);};}
+ $('qFb').innerHTML='<div class="fb '+(ok?'ok':'bad')+'"><h3>'+(ok?'ถูกต้อง!':'ยังไม่ถูก')+'</h3><p><b>'+(ok?'รางวัล: ':'บทลงโทษ: ')+'</b>'+esc(msg)+'</p><p class="ex"><b>เฉลย: </b>'+esc(Q.c[Q.a])+' — '+esc(Q.e)+'</p></div>';
+ $('qHelp').classList.add('hidden');$('qNext').classList.remove('hidden');$('qNext').focus();
+}
+function closeQuiz(){
+ if(!quizCur||!quizCur.done)return;const fn=quizCur.apply;quizCur=null;
+ $('quiz').classList.add('hidden');G.quizOpen=false;
+ if(fn)fn();
+ player.invuln=Math.max(player.invuln,1);
+ if(player.hp<=0)playerDie();
+}
+$('qOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answerQuiz(+b.dataset.i);});
+$('qNext').addEventListener('click',closeQuiz);
+
+/* ---------------- จบเกมและสรุปผล ---------------- */
+function fmtTime(s){s=Math.floor(s);return Math.floor(s/60)+' นาที '+(s%60)+' วินาที';}
+function pct(){return G.answered?Math.round(G.correct/G.answered*100):0;}
+function endGame(){
+ G.running=false;G.over=true;(G.win?SFX.win:SFX.lose)();
+ ['hud','topRight','skills','hint'].forEach(id=>$(id).classList.add('hidden'));
+ $('rHead').className='rhead '+(G.win?'win':'lose');
+ $('rTitle').textContent=G.win?'ชัยชนะ! (Victory)':'จบเกม (Game Over)';
+ $('rSub').textContent=G.win?'ปราบราชาไวรัสบูตเซกเตอร์ได้สำเร็จ ระบบบูตได้อย่างปลอดภัย':'พลังชีวิตหมดก่อนปราบบอส ทบทวนเนื้อหาแล้วลองอีกครั้ง';
+ $('rName').textContent=G.name;$('rNo').textContent='เลขที่ '+G.no;
+ const stats=[['เลเวลสูงสุด',player.level],['มอนสเตอร์ที่กำจัด',G.kills],['คะแนนรวม',G.score.toLocaleString('th-TH'),1],['ตอบถูก',G.correct+' / '+G.answered],['เปอร์เซ็นต์ตอบถูก',pct()+'%',1],['ผลการเล่น',G.win?'ชนะ':'แพ้']];
+ $('rGrid').innerHTML=stats.map(s=>'<div class="stat'+(s[2]?' hl':'')+'"><div class="k">'+s[0]+'</div><div class="v">'+esc(s[1])+'</div></div>').join('');
+ $('rTopics').innerHTML='<div style="font-weight:600;margin-top:4px">ผลการตอบรายหัวข้อ</div>'+G.topic.map((t,i)=>'<div class="trow"><span>'+TOPICS[i]+'</span><span class="tb"><i style="width:'+(t.a?Math.round(t.c/t.a*100):0)+'%"></i></span><span class="tv">'+t.c+'/'+t.a+'</span></div>').join('');
+ G.endStamp=new Date();
+ $('rTime').textContent='เวลาเล่น '+fmtTime(G.time)+' · บันทึกเมื่อ '+G.endStamp.toLocaleString('th-TH');
+ $('result').classList.remove('hidden');$('btnAgain').focus();
+}
+async function makeShot(){
+ try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;}catch(e){}
+ const c=document.createElement('canvas');c.width=1200;c.height=860;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,1200,860);g.addColorStop(0,G.win?'#1F6F5C':'#6B1D3A');g.addColorStop(1,'#0B1324');x.fillStyle=g;x.fillRect(0,0,1200,860);
+ x.fillStyle='rgba(11,19,36,.85)';rr(x,40,40,1120,780,28);x.fill();
+ x.textAlign='left';x.textBaseline='alphabetic';
+ x.fillStyle='#FFD166';x.font='600 26px '+FH;x.fillText('Knowledge Arena · BIOS และพาร์ทิชัน',80,100);
+ x.fillStyle='#FFFFFF';x.font='700 60px '+FH;x.fillText(G.win?'ชัยชนะ! (Victory)':'จบเกม (Game Over)',80,175);
+ x.fillStyle='#D6E2F5';x.font='600 36px '+FH;x.fillText(G.name,80,245);
+ x.fillStyle='#FFD166';x.textAlign='right';x.fillText('เลขที่ '+G.no,1120,245);x.textAlign='left';
+ x.strokeStyle='#2B3D63';x.lineWidth=2;x.beginPath();x.moveTo(80,272);x.lineTo(1120,272);x.stroke();
+ const st=[['เลเวลสูงสุด',String(player.level)],['มอนสเตอร์ที่กำจัด',String(G.kills)],['คะแนนรวม',G.score.toLocaleString('th-TH')],['ตอบถูก',G.correct+' / '+G.answered],['เปอร์เซ็นต์ตอบถูก',pct()+'%'],['เวลาเล่น',fmtTime(G.time)]];
+ st.forEach((s,i)=>{const cx=80+(i%3)*352,cy=300+Math.floor(i/3)*150;x.fillStyle='#101B33';rr(x,cx,cy,330,130,18);x.fill();x.strokeStyle='#2B3D63';x.stroke();x.fillStyle='#A9B8D3';x.font='500 24px '+FB;x.fillText(s[0],cx+24,cy+44);x.fillStyle=(i===2||i===4)?'#FFD166':'#FFFFFF';x.font='700 '+(s[1].length>12?34:48)+'px '+FH;x.fillText(s[1],cx+24,cy+104);});
+ x.fillStyle='#FFFFFF';x.font='600 26px '+FH;x.fillText('ผลการตอบรายหัวข้อ',80,640);
+ G.topic.forEach((t,i)=>{const cx=80+(i%3)*352,cy=665+Math.floor(i/3)*56;x.fillStyle='#A9B8D3';x.font='500 21px '+FB;x.fillText(TOPICS[i]+'  '+t.c+'/'+t.a,cx,cy+18);x.fillStyle='#1B2742';rr(x,cx,cy+28,300,10,5);x.fill();const w=t.a?300*t.c/t.a:0;if(w>0){x.fillStyle='#3DDC97';rr(x,cx,cy+28,Math.max(10,w),10,5);x.fill();}});
+ x.fillStyle='#A9B8D3';x.font='400 20px '+FB;x.textAlign='right';x.fillText('บันทึกเมื่อ '+(G.endStamp||new Date()).toLocaleString('th-TH'),1120,800);x.textAlign='left';
+ const url=c.toDataURL('image/png');$('shotImg').src=url;$('shotOv').classList.remove('hidden');
+ try{const a=document.createElement('a');a.href=url;a.download='ผลการเล่น_เลขที่'+String(G.no).replace(/[^\w฀-๿-]/g,'')+'.png';document.body.appendChild(a);a.click();a.remove();}catch(e){}
+}
+$('btnShot').addEventListener('click',makeShot);
+$('btnShotClose').addEventListener('click',()=>$('shotOv').classList.add('hidden'));
+$('btnAgain').addEventListener('click',()=>{$('result').classList.add('hidden');initAudio();newGame(lastName,lastNo);});
+$('btnChange').addEventListener('click',()=>{$('result').classList.add('hidden');G=null;$('login').classList.remove('hidden');$('inName').focus();});
+
+/* ---------------- แถบสกิลและ HUD ---------------- */
+function buildSkillBar(){
+ $('skills').innerHTML=['Q','W','E','R'].map(k=>'<button class="slot" type="button" id="sk'+k+'" title="'+k+': '+SK[k].name+' — '+SK[k].desc+' (มานา '+SK[k].mp+')">'+SKICON[k]+'<div class="cdov"></div><div class="cdt"></div><span class="key">'+k+'</span><span class="mpc">'+SK[k].mp+'</span><span class="lv">'+'<i></i>'.repeat(player.lv[k])+'</span></button>').join('');
+ for(const k of ['Q','W','E','R'])$('sk'+k).addEventListener('click',()=>cast(k));
+}
+function updateHUD(){
+ const p=player;
+ $('hLv').textContent=p.level;$('hScore').textContent=G.score.toLocaleString('th-TH');
+ const set=(id,v,max,txt)=>{const el=$(id);el.firstElementChild.style.width=clamp(v/max*100,0,100)+'%';if(txt!==undefined)el.lastElementChild.textContent=txt;};
+ set('bHp',p.hp,p.maxHp,'HP '+Math.ceil(p.hp)+' / '+p.maxHp);set('bMp',p.mp,p.maxMp,'มานา '+Math.floor(p.mp)+' / '+p.maxMp);set('bXp',p.exp,p.expNext);
+ $('hBuff').textContent=p.buff>0?'บัฟพลังโจมตี ×1.5 เหลือ '+Math.ceil(p.buff)+' วินาที':'';
+ $('hKills').textContent=G.kills;$('hQuiz').textContent=G.correct+'/'+G.answered;
+ for(const k of ['Q','W','E','R']){const el=$('sk'+k);if(!el)continue;const cd=p.cd[k],tot=skillCd(k);
+  el.querySelector('.cdov').style.background=cd>0?'conic-gradient(rgba(8,12,24,.78) '+(cd/tot*360)+'deg, transparent 0)':'none';
+  el.querySelector('.cdt').textContent=cd>0?(cd<1?cd.toFixed(1):Math.ceil(cd)):'';
+  el.classList.toggle('nomp',p.mp<SK[k].mp);el.classList.toggle('ready',cd<=0&&p.mp>=SK[k].mp);}
+}
+
+/* ---------------- การวาด ---------------- */
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function mouseWorld(){return{x:mouse.x+G.cam.x,y:mouse.y+G.cam.y};}
+function hpBar(x,y,w,v,max,col){ctx.fillStyle='rgba(0,0,0,.6)';rr(ctx,x-w/2-1,y-1,w+2,8,4);ctx.fill();ctx.fillStyle=col;const fw=Math.max(0,w*clamp(v/max,0,1));if(fw>0){rr(ctx,x-w/2,y,fw,6,3);ctx.fill();}}
+function label(t,x,y,size,col,weight){ctx.font=(weight||600)+' '+size+'px '+FH;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y);}
+function drawMonster(m){
+ const T=MT[m.type],a=m.spawn>0?1-m.spawn/.6:1,fl=m.hurt>0;
+ ctx.save();ctx.globalAlpha=clamp(a,0,1);ctx.translate(m.x,m.y);
+ ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,m.r*.8,m.r*.9,m.r*.35,0,0,7);ctx.fill();
+ const col=fl?'#FFFFFF':T.color;const face=player.x<m.x?-1:1;
+ if(m.type==='slime'){const s=Math.sin(m.wob)*.08;ctx.scale(1+s,1-s);ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(0,0,m.r,m.r*.85,0,Math.PI,0);ctx.lineTo(m.r,m.r*.5);ctx.quadraticCurveTo(0,m.r*.8,-m.r,m.r*.5);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(-m.r*.4,-m.r*.4,m.r*.25,m.r*.15,-.5,0,7);ctx.fill();eyes(m.r*.3,-2,4,'#10231A');}
+ else if(m.type==='wolf'){ctx.scale(face,1);ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(-4,2,m.r*1.1,m.r*.75,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(4,-m.r*.4);ctx.lineTo(12,-m.r*1.3);ctx.lineTo(18,-m.r*.3);ctx.fill();ctx.beginPath();ctx.moveTo(m.r*.6,-2);ctx.lineTo(m.r*1.4,4);ctx.lineTo(m.r*.6,10);ctx.fill();ctx.fillStyle='#FF3355';ctx.beginPath();ctx.arc(m.r*.65,0,3.5,0,7);ctx.fill();}
+ else if(m.type==='archer'){const b=Math.sin(m.wob)*3;ctx.translate(0,b);ctx.fillStyle=col;ctx.beginPath();ctx.arc(0,-4,m.r,Math.PI,0);ctx.lineTo(m.r,m.r*.8);for(let i=0;i<4;i++){ctx.lineTo(m.r-(i*2+1)*m.r/4,m.r*(i%2?0.8:0.4));}ctx.lineTo(-m.r,m.r*.8);ctx.closePath();ctx.fill();eyes(m.r*.35,-6,4,'#3A0CA3');ctx.strokeStyle='#FFE0B2';ctx.lineWidth=3;ctx.beginPath();ctx.arc(face*m.r*1.1,0,m.r*.7,-1.2,1.2);ctx.stroke();}
+ else if(m.type==='golem'){ctx.fillStyle=col;rr(ctx,-m.r,-m.r,m.r*2,m.r*2,10);ctx.fill();ctx.fillStyle='#C7D3E3';ctx.beginPath();ctx.arc(-4,2,m.r*.62,0,7);ctx.fill();ctx.fillStyle='#5C6B80';ctx.beginPath();ctx.arc(-4,2,6,0,7);ctx.fill();ctx.strokeStyle='#3D4A5C';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(m.r*.7,-m.r*.7);ctx.lineTo(4,0);ctx.stroke();ctx.fillStyle='#FF3355';ctx.fillRect(-m.r+8,-m.r+8,8,8);ctx.fillRect(m.r-16,-m.r+8,8,8);}
+ else if(m.type==='boss'){const t=performance.now()/1000;ctx.rotate(t*.4);ctx.fillStyle=fl?'#FFFFFF':'#B5179E';for(let i=0;i<12;i++){const a2=i/12*Math.PI*2,L=m.r+14+Math.sin(t*4+i)*6;ctx.save();ctx.rotate(a2);ctx.beginPath();ctx.moveTo(m.r-6,-9);ctx.lineTo(L,0);ctx.lineTo(m.r-6,9);ctx.fill();ctx.beginPath();ctx.arc(L,0,7,0,7);ctx.fill();ctx.restore();}ctx.rotate(-t*.4);
+  const g=ctx.createRadialGradient(-m.r*.3,-m.r*.3,5,0,0,m.r);g.addColorStop(0,fl?'#FFFFFF':'#FF8FA3');g.addColorStop(1,fl?'#FFDDE4':'#9D0208');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,m.r,0,7);ctx.fill();
+  ctx.fillStyle='#FFF';ctx.beginPath();ctx.ellipse(-20,-10,13,16,0,0,7);ctx.ellipse(20,-10,13,16,0,0,7);ctx.fill();ctx.fillStyle='#1A0005';ctx.beginPath();ctx.arc(-18+face*3,-8,6,0,7);ctx.arc(22+face*3,-8,6,0,7);ctx.fill();
+  ctx.strokeStyle='#1A0005';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-34,-30);ctx.lineTo(-8,-20);ctx.moveTo(34,-30);ctx.lineTo(8,-20);ctx.stroke();ctx.beginPath();ctx.arc(0,22,18,Math.PI*1.1,Math.PI*1.9,true);ctx.stroke();
+  if(m.shieldUp){ctx.strokeStyle='rgba(127,219,255,'+(.55+Math.sin(t*5)*.25)+')';ctx.lineWidth=6;ctx.beginPath();for(let i=0;i<=6;i++){const a2=i/6*Math.PI*2+t*.5;const R=m.r+30;i?ctx.lineTo(Math.cos(a2)*R,Math.sin(a2)*R):ctx.moveTo(Math.cos(a2)*R,Math.sin(a2)*R);}ctx.stroke();ctx.fillStyle='rgba(127,219,255,.08)';ctx.fill();}
+ }
+ ctx.restore();
+ if(m.spawn>0)return;
+ if(!m.boss){const w=T.mini?80:m.r*2+8;hpBar(m.x,m.y-m.r-14,w,m.hp,m.maxHp,T.mini?'#FFB703':'#EF476F');}
+ if(T.mini||m.boss)label(T.name,m.x,m.y-m.r-(m.boss?48:28),m.boss?20:16,m.boss?'#FF8FA3':'#FFD9A0');
+ if(player.target===m){ctx.strokeStyle='#FF4D6D';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(m.x,m.y,m.r+10,0,7);ctx.stroke();ctx.setLineDash([]);}
+}
+function eyes(dx,y,r,col){ctx.fillStyle='#FFF';ctx.beginPath();ctx.arc(-dx,y,r+2,0,7);ctx.arc(dx,y,r+2,0,7);ctx.fill();ctx.fillStyle=col;ctx.beginPath();ctx.arc(-dx,y+1,r*.7,0,7);ctx.arc(dx,y+1,r*.7,0,7);ctx.fill();}
+function drawPlayer(){
+ const p=player;if(p.dead)return;
+ ctx.save();ctx.translate(p.x,p.y);
+ if(p.invuln>0&&Math.floor(performance.now()/80)%2===0)ctx.globalAlpha=.55;
+ ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,p.r*.85,p.r,p.r*.35,0,0,7);ctx.fill();
+ if(p.buff>0){ctx.strokeStyle='rgba(255,209,102,.6)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,p.r+10+Math.sin(performance.now()/120)*3,0,7);ctx.stroke();}
+ const swingA=p.swing>0?(1-p.swing/.22)*2.2-1.1:.9;
+ ctx.save();ctx.rotate(p.face+swingA);ctx.strokeStyle='#E0FBFC';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(p.r*.6,0);ctx.lineTo(p.r+30,0);ctx.stroke();ctx.strokeStyle='#FFD166';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(p.r*.6,-8);ctx.lineTo(p.r*.6,8);ctx.stroke();ctx.restore();
+ ctx.fillStyle='#1D3557';ctx.beginPath();ctx.arc(0,4,p.r,0,7);ctx.fill();
+ const g=ctx.createRadialGradient(-6,-8,3,0,0,p.r);g.addColorStop(0,p.hurt>0?'#FFB3C1':'#8EECF5');g.addColorStop(1,p.hurt>0?'#EF476F':'#2E86DE');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,p.r-2,0,7);ctx.fill();
+ ctx.fillStyle='#0B1324';ctx.beginPath();ctx.arc(Math.cos(p.face)*8-4,Math.sin(p.face)*8-3,3.5,0,7);ctx.arc(Math.cos(p.face)*8+5,Math.sin(p.face)*8-3,3.5,0,7);ctx.fill();
+ ctx.restore();
+ hpBar(p.x,p.y-p.r-16,60,p.hp,p.maxHp,'#3DDC97');
+ label('เลเวล '+p.level,p.x,p.y-p.r-30,14,'#E0FBFC',600);
+}
+function drawFx(e){
+ const k=e.t/e.dur;
+ if(e.type==='slash'){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.a);ctx.strokeStyle=e.col;ctx.globalAlpha=1-k;ctx.lineWidth=10*(1-k)+2;ctx.beginPath();ctx.arc(0,0,player.atkRange*.85,-1,1);ctx.stroke();ctx.restore();}
+ else if(e.type==='ring'){ctx.strokeStyle=e.col;ctx.globalAlpha=1-k;ctx.lineWidth=e.w*(1-k)+2;ctx.beginPath();ctx.arc(e.x,e.y,e.r0+(e.r1-e.r0)*k,0,7);ctx.stroke();ctx.globalAlpha=1;}
+ else if(e.type==='boom'){const g=ctx.createRadialGradient(e.x,e.y,0,e.x,e.y,e.r);g.addColorStop(0,'rgba(255,255,255,'+(1-k)+')');g.addColorStop(.4,e.col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=1-k;ctx.fillStyle=g;ctx.beginPath();ctx.arc(e.x,e.y,e.r*(.6+.4*k),0,7);ctx.fill();ctx.globalAlpha=1;}
+ else if(e.type==='tele'){ctx.globalAlpha=.25+.2*Math.sin(e.t*20);ctx.fillStyle=e.col;ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.fill();ctx.globalAlpha=.9;ctx.strokeStyle=e.col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.stroke();ctx.beginPath();ctx.arc(e.x,e.y,e.r*clamp(k,0,1),0,7);ctx.stroke();
+  if(e.owner==='player'){const h=(1-k)*500;ctx.fillStyle='#E0AAFF';ctx.beginPath();ctx.arc(e.x+h*.4,e.y-h,22,0,7);ctx.fill();ctx.strokeStyle='rgba(224,170,255,.5)';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(e.x+h*.4,e.y-h);ctx.lineTo(e.x+h*.4+60,e.y-h-150);ctx.stroke();}ctx.globalAlpha=1;}
+ else if(e.type==='beam'){ctx.globalAlpha=1-k;const g=ctx.createLinearGradient(0,e.y-400,0,e.y);g.addColorStop(0,'rgba(255,209,102,0)');g.addColorStop(1,'rgba(255,209,102,.7)');ctx.fillStyle=g;ctx.fillRect(player.x-30,e.y-400,60,400);ctx.globalAlpha=1;}
+}
+function drawChest(c){
+ const b=Math.sin(c.t*3)*4;ctx.save();ctx.translate(c.x,c.y+b);
+ const g=ctx.createRadialGradient(0,0,5,0,0,60);g.addColorStop(0,'rgba(255,209,102,.45)');g.addColorStop(1,'rgba(255,209,102,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,60,0,7);ctx.fill();
+ ctx.fillStyle='#8B5A2B';rr(ctx,-24,-12,48,32,6);ctx.fill();ctx.fillStyle='#A0522D';rr(ctx,-26,-24,52,16,8);ctx.fill();ctx.fillStyle='#FFD166';ctx.fillRect(-26,-10,52,5);ctx.fillRect(-5,-14,10,14);
+ ctx.restore();label('?',c.x,c.y-44+b,22,'#FFD166',700);
+}
+function drawMinimap(){
+ const w=200,h=Math.round(w*WORLD.h/WORLD.w),x=VW-w-16,y=VH-h-16;if(VW<700)return;
+ ctx.fillStyle='rgba(10,20,36,.85)';rr(ctx,x-4,y-4,w+8,h+8,10);ctx.fill();ctx.strokeStyle='#2B3D63';ctx.lineWidth=1;ctx.stroke();
+ const s=w/WORLD.w;
+ ctx.strokeStyle='rgba(255,255,255,.35)';ctx.strokeRect(x+G.cam.x*s,y+G.cam.y*s,VW*s,VH*s);
+ for(const c of G.chests){ctx.fillStyle='#FFD166';ctx.fillRect(x+c.x*s-3,y+c.y*s-3,6,6);}
+ for(const m of G.monsters){if(m.dead)continue;ctx.fillStyle=m.boss?'#FF4D6D':(MT[m.type].mini?'#FFB703':'#EF476F');const r=m.boss?6:(MT[m.type].mini?4:2);ctx.beginPath();ctx.arc(x+m.x*s,y+m.y*s,r,0,7);ctx.fill();}
+ ctx.fillStyle='#4CC9F0';ctx.beginPath();ctx.arc(x+player.x*s,y+player.y*s,4,0,7);ctx.fill();
+}
+function drawBossBar(){
+ const b=G.boss;if(!b||b.dead)return;const w=Math.min(620,VW-380),x=VW/2-w/2,y=18;if(w<200)return;
+ ctx.fillStyle='rgba(10,20,36,.9)';rr(ctx,x-12,y-8,w+24,74,12);ctx.fill();
+ label(MT.boss.name,VW/2,y+8,18,'#FF8FA3',700);
+ ctx.fillStyle='#2A0F1A';rr(ctx,x,y+22,w,16,8);ctx.fill();ctx.fillStyle='#EF476F';const fw=w*clamp(b.hp/b.maxHp,0,1);if(fw>0){rr(ctx,x,y+22,fw,16,8);ctx.fill();}
+ label(b.shieldUp?'โล่ความรู้: เปิดอยู่ (โจมตีบอสเพื่อเริ่มตอบคำถาม)':'โล่แตก! โจมตีเต็มแรงได้อีก '+Math.ceil(b.shieldT)+' วินาที',VW/2,y+52,14,b.shieldUp?'#7FDBFF':'#3DDC97',500);
+}
+function render(){
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#071017';ctx.fillRect(0,0,VW,VH);
+ if(!G){drawIdle();return;}
+ const tx=WORLD.w<VW?(WORLD.w-VW)/2:clamp(player.x-VW/2,0,WORLD.w-VW),ty=WORLD.h<VH?(WORLD.h-VH)/2:clamp(player.y-VH/2,0,WORLD.h-VH);
+ G.cam.x+=(tx-G.cam.x)*.15;G.cam.y+=(ty-G.cam.y)*.15;
+ const sx=G.shake>0?rand(-8,8)*G.shake:0,sy=G.shake>0?rand(-8,8)*G.shake:0;
+ ctx.save();ctx.translate(-G.cam.x+sx,-G.cam.y+sy);
+ ctx.drawImage(bg,0,0);
+ for(const c of G.chests)drawChest(c);
+ for(const e of G.fx)if(e.type==='tele')drawFx(e);
+ if(player.moveTo&&!player.dead){ctx.strokeStyle='rgba(76,201,240,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(player.moveTo.x,player.moveTo.y,10,0,7);ctx.stroke();}
+ if(G.marker){ctx.strokeStyle='rgba(76,201,240,'+G.marker.t*2+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(G.marker.x,G.marker.y,22*(1-G.marker.t)+6,0,7);ctx.stroke();}
+ const list=G.monsters.filter(m=>!m.dead).sort((a,b)=>a.y-b.y);
+ let pd=false;for(const m of list){if(!pd&&m.y>player.y){drawPlayer();pd=true;}drawMonster(m);}if(!pd)drawPlayer();
+ for(const b of G.proj){const g=ctx.createRadialGradient(b.x,b.y,2,b.x,b.y,b.r*1.6);g.addColorStop(0,'#FFF3B0');g.addColorStop(.5,'#FF9F1C');g.addColorStop(1,'rgba(214,40,40,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,b.r*1.6,0,7);ctx.fill();}
+ for(const b of G.eproj){ctx.fillStyle=b.col;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.arc(b.x,b.y,b.r*.4,0,7);ctx.fill();}
+ for(const e of G.fx)if(e.type!=='tele')drawFx(e);
+ for(const q of G.parts){ctx.globalAlpha=clamp(q.life/q.max,0,1);ctx.fillStyle=q.col;ctx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s);}ctx.globalAlpha=1;
+ for(const t of G.texts){ctx.globalAlpha=clamp(t.life*1.5,0,1);label(t.txt,t.x,t.y,t.size,t.col,700);}ctx.globalAlpha=1;
+ ctx.restore();
+ drawBossBar();drawMinimap();
+ if(G.announce){const a=G.announce,al=clamp(Math.min(a.t,3.2-a.t)*2,0,1);ctx.globalAlpha=al;label(a.text,VW/2,VH*.3,Math.min(48,VW/14),a.col,700);if(a.sub)label(a.sub,VW/2,VH*.3+44,Math.min(20,VW/36),'#E0FBFC',500);ctx.globalAlpha=1;}
+}
+function drawIdle(){const t=performance.now()/1000;ctx.save();ctx.globalAlpha=.5;ctx.drawImage(bg,-(WORLD.w-VW)/2+Math.sin(t*.1)*80,-(WORLD.h-VH)/2+Math.cos(t*.1)*60);ctx.restore();}
+
+/* ---------------- อินพุต ---------------- */
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
+canvas.addEventListener('mousedown',e=>{
+ mouse.x=e.clientX;mouse.y=e.clientY;if(!G||!G.running||G.paused||G.quizOpen||player.dead)return;initAudio();
+ const w=mouseWorld();
+ if(e.button===2){mouse.rdown=true;player.moveTo={x:w.x,y:w.y};player.target=null;G.marker={x:w.x,y:w.y,t:.5};return;}
+ if(e.button===0){let hit=null;for(let i=G.monsters.length-1;i>=0;i--){const m=G.monsters[i];if(!m.dead&&m.spawn<=0&&Math.hypot(m.x-w.x,m.y-w.y)<m.r+14){hit=m;break;}}
+  if(hit){player.target=hit;player.moveTo=null;}else{player.target=null;player.moveTo={x:w.x,y:w.y};G.marker={x:w.x,y:w.y,t:.5};}}
+});
+window.addEventListener('mouseup',e=>{if(e.button===2)mouse.rdown=false;});
+window.addEventListener('keydown',e=>{
+ if(!G||G.over)return;
+ if(G.quizOpen){
+  if(quizCur&&!quizCur.done){const m={Digit1:0,Digit2:1,Digit3:2,Digit4:3,Numpad1:0,Numpad2:1,Numpad3:2,Numpad4:3,KeyA:0,KeyB:1,KeyC:2,KeyD:3}[e.code];if(m!==undefined){e.preventDefault();answerQuiz(m);}}
+  else if(quizCur&&quizCur.done&&(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter')){e.preventDefault();closeQuiz();}
+  return;}
+ if(e.code==='Escape'||e.code==='KeyP'){togglePause();return;}
+ if(e.code==='KeyM'){toggleMute();return;}
+ if(G.paused)return;
+ if(e.code.startsWith('Arrow')){keys[e.code]=true;e.preventDefault();return;}
+ const map={KeyQ:'Q',KeyW:'W',KeyE:'E',KeyR:'R',Digit1:'Q',Digit2:'W',Digit3:'E',Digit4:'R'};
+ if(map[e.code]&&!e.repeat){initAudio();cast(map[e.code]);}
+});
+window.addEventListener('keyup',e=>{keys[e.code]=false;});
+window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.rdown=false;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.running&&!G.paused&&!G.quizOpen)togglePause();});
+function togglePause(){if(!G||!G.running||G.quizOpen)return;G.paused=!G.paused;$('pauseOv').classList.toggle('hidden',!G.paused);$('btnPause').textContent=G.paused?'เล่นต่อ (Esc)':'หยุด (Esc)';}
+function toggleMute(){muted=!muted;$('btnMute').textContent='เสียง: '+(muted?'ปิด':'เปิด');}
+$('btnPause').addEventListener('click',togglePause);$('btnResume').addEventListener('click',togglePause);$('btnMute').addEventListener('click',toggleMute);
+
+$('loginForm').addEventListener('submit',e=>{
+ e.preventDefault();const n=$('inName').value.trim().replace(/\s+/g,' '),no=$('inNo').value.trim();
+ if(n.length<2){$('loginErr').textContent='กรุณากรอกชื่อ-นามสกุลผู้เล่น';$('inName').focus();return;}
+ if(!/^\d{1,4}$/.test(no)){$('loginErr').textContent='กรุณากรอกเลขที่เป็นตัวเลข (1–4 หลัก)';$('inNo').focus();return;}
+ $('loginErr').textContent='';lastName=n;lastNo=no;
+ try{localStorage.setItem('ka_player',JSON.stringify({n,no}));}catch(err){}
+ $('login').classList.add('hidden');initAudio();newGame(n,no);
+});
+try{const s=JSON.parse(localStorage.getItem('ka_player')||'null');if(s){$('inName').value=s.n||'';$('inNo').value=s.no||'';}}catch(err){}
+
+/* ---------------- ลูปหลัก ---------------- */
+let last=performance.now();
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(G&&G.running){
+  if(!G.quizOpen&&!G.paused&&G.queue.length&&!player.dead&&G.endT<0)openQuiz();
+  if(!G.paused&&!G.quizOpen){
+   G.time+=dt;
+   if(G.endT>=0){G.endT-=dt;updateFx(dt);if(G.endT<0){endGame();}}
+   else{updatePlayer(dt);updateMonsters(dt);updateProjectiles(dt);updateFx(dt);updateSpawns(dt);G.monsters=G.monsters.filter(m=>!m.dead);if(player.hp<=0&&!player.dead)playerDie();}
+  }
+  if(!G.over)updateHUD();
+ }
+ try{render();}catch(err){console.error(err);}
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
